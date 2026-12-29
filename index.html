@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Amelias Play | Tech no Bolso</title>
+
+  <!-- Favicon Oficial -->
+  <link rel="icon" type="image/png" href="assets/img/logo2.png">
+  <link rel="apple-touch-icon" href="assets/img/logo2.png">
+
+  <!-- FontAwesome 6 (Ícones Vetoriais Oficiais) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+  <!-- Tailwind CSS (Utilitários de Layout) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Confetti para Celebrações -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+  <!-- Folha de Estilos Oficial Amelias Play -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ==================== CONTAINER PRINCIPAL (APP SHELL) ==================== -->
+  <div class="app-shell">
+
+    <!-- ==================== 1. TELA DE AUTENTICAÇÃO (LOGIN / CADASTRO) ==================== -->
+    <div id="auth-screen" class="fixed inset-0 z-50 flex flex-col justify-center items-center px-6" style="background-color: var(--roxo);">
+      <div class="text-center mb-6">
+        <div class="auth-logo-wrap">
+          <img src="assets/img/logo.png" alt="Logo Amelias em Tech" class="official-logo-img"
+               onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='block';">
+          <!-- Fallback SVG idêntico à logo oficial caso logo.png ainda não esteja em assets/img -->
+          <svg style="display:none; width:100%; height:100%;" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="60" fill="#4c4e80"/>
+            <g fill="#fbd45c">
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(36 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(72 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(108 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(144 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(180 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(216 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(252 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(288 60 60)"/>
+              <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(324 60 60)"/>
+            </g>
+            <rect x="44" y="44" width="9" height="9" rx="3" fill="#e1345e"/>
+            <rect x="55.5" y="44" width="9" height="9" rx="1" fill="#fadaa3"/>
+            <rect x="67" y="44" width="9" height="9" rx="3" fill="#e1345e"/>
+            <rect x="44" y="55.5" width="9" height="9" rx="1" fill="#fadaa3"/>
+            <rect x="55.5" y="55.5" width="9" height="9" rx="1" fill="#e1345e"/>
+            <rect x="67" y="55.5" width="9" height="9" rx="1" fill="#fadaa3"/>
+            <rect x="44" y="67" width="9" height="9" rx="3" fill="#e1345e"/>
+            <rect x="55.5" y="67" width="9" height="9" rx="1" fill="#fadaa3"/>
+            <rect x="67" y="67" width="9" height="9" rx="3" fill="#e1345e"/>
+          </svg>
+        </div>
+        <h1 class="font-heading text-3xl font-black text-white tracking-wide">
+          AMELIAS <span style="color: var(--amarelo);">PLAY</span>
+        </h1>
+        <p class="text-xs font-heading tracking-widest text-white/80 uppercase mt-0.5">
+          Uma vertente do Amelias em Tech
+        </p>
+      </div>
+
+      <!-- Card de Acesso -->
+      <div class="w-full max-w-sm rounded-[2.5rem] p-6 shadow-2xl" style="background-color: var(--bege);">
+        <div class="flex border-b-2 border-black/10 mb-5 font-heading text-xs font-bold">
+          <button type="button" id="tab-login" onclick="toggleAuth(true)" class="flex-1 py-2 text-center text-[#e1345e] border-b-4 border-[#e1345e]">
+            ENTRAR
+          </button>
+          <button type="button" id="tab-signup" onclick="toggleAuth(false)" class="flex-1 py-2 text-center text-gray-400">
+            NOVA CONTA
+          </button>
+        </div>
+
+        <!-- Login -->
+        <form id="login-form" onsubmit="handleAuth(event, true)" class="space-y-4">
+          <div>
+            <label class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Seu @ de jogadora</label>
+            <div class="flex items-center bg-white rounded-xl px-3.5 py-2.5 border-2 border-gray-300 focus-within:border-[#4c4e80]">
+              <i class="fa-solid fa-at text-gray-400 mr-1.5 text-xs"></i>
+              <input type="text" id="login-user" required placeholder="garota.tech" class="w-full bg-transparent outline-none text-xs font-bold text-gray-800">
+            </div>
+          </div>
+          <div>
+            <label class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Sua senha secreta</label>
+            <div class="flex items-center bg-white rounded-xl px-3.5 py-2.5 border-2 border-gray-300 focus-within:border-[#4c4e80]">
+              <i class="fa-solid fa-lock text-gray-400 mr-1.5 text-xs"></i>
+              <input type="password" id="login-pass" required placeholder="••••••••" class="w-full bg-transparent outline-none text-xs font-bold text-gray-800">
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3.5 btn-3d btn-3d-roxo text-xs mt-2">
+            <i class="fa-solid fa-bolt"></i> Entrar no Jogo
+          </button>
+        </form>
+
+        <!-- Cadastro -->
+        <form id="signup-form" onsubmit="handleAuth(event, false)" class="hidden space-y-3">
+          <div>
+            <label class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Crie seu @ de jogadora</label>
+            <div class="flex items-center bg-white rounded-xl px-3 py-2 border-2 border-gray-300 focus-within:border-[#e1345e]">
+              <i class="fa-solid fa-at text-gray-400 mr-1.5 text-xs"></i>
+              <input type="text" id="signup-user" required placeholder="seu.apelido" class="w-full bg-transparent outline-none text-xs font-bold text-gray-800">
+            </div>
+          </div>
+          <div>
+            <label class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Seu e-mail</label>
+            <div class="flex items-center bg-white rounded-xl px-3 py-2 border-2 border-gray-300 focus-within:border-[#e1345e]">
+              <i class="fa-solid fa-envelope text-gray-400 mr-1.5 text-xs"></i>
+              <input type="email" id="signup-email" required placeholder="seu@email.com" class="w-full bg-transparent outline-none text-xs font-bold text-gray-800">
+            </div>
+          </div>
+          <div>
+            <label class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Senha segura (mínimo 6 dígitos)</label>
+            <div class="flex items-center bg-white rounded-xl px-3 py-2 border-2 border-gray-300 focus-within:border-[#e1345e]">
+              <i class="fa-solid fa-lock text-gray-400 mr-1.5 text-xs"></i>
+              <input type="password" id="signup-pass" required placeholder="••••••••" minlength="6" class="w-full bg-transparent outline-none text-xs font-bold text-gray-800">
+            </div>
+          </div>
+          <button type="submit" class="w-full py-3.5 btn-3d btn-3d-rosa text-xs mt-2">
+            <i class="fa-solid fa-rocket"></i> Criar Perfil e Jogar
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== 2. CABEÇALHO DO AMELIAS PLAY ==================== -->
+    <header class="top-bar home-header" id="app-top-bar">
+      <div class="brand-bar">
+        <div class="brand-lockup" aria-label="Amelias Play">
+          <span class="brand-mark" aria-hidden="true">
+            <img src="assets/img/logo.png" alt="" class="brand-mark-img"
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <svg class="brand-mark-fallback" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <circle cx="60" cy="60" r="60" fill="#4c4e80"/>
+              <g fill="#fbd45c">
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(36 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(72 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(108 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(144 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(180 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(216 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(252 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(288 60 60)"/>
+                <path d="M60 7 Q72 22 60 36 Q48 22 60 7 Z" transform="rotate(324 60 60)"/>
+              </g>
+              <circle cx="60" cy="60" r="19" fill="#e1345e" stroke="#fadaa3" stroke-width="5"/>
+            </svg>
+          </span>
+          <span class="brand-wordmark">AMELIAS <strong>PLAY</strong></span>
+        </div>
+      </div>
+
+      <div class="top-bar-row">
+        <div class="header-profile-compact" onclick="switchView('profile')">
+          <div id="header-avatar-slot" class="w-10 h-10 rounded-full flex items-center justify-center overflow-hidden border-2 border-[#e1345e] shadow-sm flex-shrink-0"></div>
+          <div class="leading-tight text-left">
+            <span id="stat-user" class="font-heading font-black text-xs text-[#4c4e80] block">@aluna</span>
+            <span id="stat-title" class="text-[8px] uppercase font-bold text-gray-400 tracking-wider block">Amelia Curiosa</span>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button type="button" onclick="openAboutModal()" class="icon-action-btn" aria-label="Sobre o Amelias em Tech" title="Sobre o projeto">
+            <i class="fa-solid fa-circle-info"></i>
+          </button>
+          <button type="button" onclick="openSettingsModal()" class="icon-action-btn" aria-label="Configurações da conta" title="Configurações">
+            <i class="fa-solid fa-gear"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="status-row">
+        <div class="status-strip">
+          <button type="button" onclick="explainStatus('xp')" class="status-pill pill-xp" title="Ver detalhes dos Girassóis">
+            <i class="fa-solid fa-sun text-amber-500 text-xs"></i>
+            <span id="stat-xp">100</span>
+            <span class="text-[9px] font-bold opacity-75">XP</span>
+          </button>
+          <button type="button" onclick="explainStatus('hearts')" class="status-pill pill-energy" title="Ver detalhes da Energia">
+            <i class="fa-solid fa-heart text-xs"></i>
+            <span id="stat-hearts">5</span>
+            <span class="text-[9px] font-bold opacity-75">Energia</span>
+          </button>
+          <button type="button" onclick="explainStatus('streak')" class="status-pill pill-streak" title="Ver detalhes da Ofensiva">
+            <i class="fa-solid fa-fire text-xs flame-anim"></i>
+            <span id="stat-streak">1</span>
+            <span class="text-[9px] font-bold opacity-75">Dias</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ==================== 3. ÁREA ROLÁVEL PRINCIPAL (4 VIEWS) ==================== -->
+    <div class="app-main">
+
+      <!-- ==================== VIEW 1: HUB INICIAL ACOLHEDOR ==================== -->
+      <section id="view-home" class="app-view space-y-5">
+
+        <!-- Banner de Saudação Personalizada -->
+        <div class="hub-banner">
+          <div class="relative z-10">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[9px] font-heading uppercase font-bold tracking-widest bg-[#fbd45c] text-black shadow-sm mb-2">
+              <i class="fa-solid fa-sparkles"></i> SEU CANTINHO TECH
+            </span>
+            <h2 id="home-greeting" class="font-heading font-black text-2xl leading-tight">
+              Oi, @aluna!
+            </h2>
+            <p class="text-xs text-white/90 mt-1 leading-relaxed">
+              Pronta para exercitar sua mente criativa e conquistar o mundo digital hoje?
+            </p>
+          </div>
+        </div>
+
+        <!-- Ofensiva Diária -->
+        <div class="app-card border-2 border-orange-200 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-orange-100 flex items-center justify-center text-orange-500 text-xl flex-shrink-0">
+              <i class="fa-solid fa-fire flame-anim"></i>
+            </div>
+            <div>
+              <h4 class="font-heading font-black text-xs text-[#262324]">Ofensiva Diária</h4>
+              <p class="text-[10px] text-gray-500">Resgate +20 Girassóis e mantenha a chama!</p>
+            </div>
+          </div>
+          <button type="button" onclick="claimDailyReward()" class="px-3.5 py-2 btn-3d btn-3d-amarelo text-[10px] whitespace-nowrap">
+            Resgatar
+          </button>
+        </div>
+
+        <!-- Heroína do Dia com Retrato Real, Datas e Botão Story -->
+        <div class="app-card border border-gray-200 relative overflow-hidden">
+          <div class="flex items-center justify-between border-b pb-2.5 mb-3">
+            <span class="text-[9px] font-heading font-black text-[#e1345e] uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-crown text-amber-400"></i> INSPIRAÇÃO DO DIA
+            </span>
+            <span id="daily-heroine-years" class="text-[10px] font-bold text-gray-400 font-mono">1815 – 1852</span>
+          </div>
+
+          <div class="flex items-start gap-3.5 mb-3">
+            <img id="daily-heroine-photo" src="assets/img/ada.jpg" alt="Foto da Heroína do Dia" class="heroine-portrait">
+            <div>
+              <h3 id="daily-heroine-name" class="font-heading font-black text-base text-[#4c4e80] leading-tight">
+                Ada Lovelace
+              </h3>
+              <p id="daily-heroine-role" class="text-[10px] font-heading font-bold text-[#e1345e] uppercase tracking-wide mt-0.5">
+                A 1ª Programadora da História
+              </p>
+              <p id="daily-heroine-feat" class="text-[11px] text-gray-600 leading-snug mt-1">
+                Escreveu o primeiro algoritmo da história humana para ser processado por uma máquina analítica.
+              </p>
+            </div>
+          </div>
+
+          <p id="daily-heroine-quote" class="text-xs text-gray-700 italic bg-purple-50 p-3 rounded-2xl border border-purple-100 mb-3.5 leading-relaxed">
+            “A máquina pode fazer qualquer coisa que saibamos como ordená-la a executar.”
+          </p>
+
+          <button type="button" onclick="triggerDailyStoryDownload(this)" class="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[#e1345e] font-heading font-black text-xs btn-bounce flex items-center justify-center gap-2">
+            <i class="fa-brands fa-instagram text-base"></i> Baixar Card 9:16 para Story
+          </button>
+        </div>
+
+        <!-- Vitrine das 5 Jornadas -->
+        <div>
+          <div class="flex justify-between items-center mb-3">
+            <h3 class="font-heading font-black text-xs text-[#4c4e80] uppercase tracking-wider">
+              Escolha Sua Jornada
+            </h3>
+            <span class="text-[10px] text-gray-400 font-bold">5 Áreas • 100 Fases</span>
+          </div>
+
+          <div class="space-y-3">
+            <!-- 1. Design -->
+            <div onclick="openJourneyFromHome('design')" class="app-card app-card-interactive flex items-center justify-between border-l-8 border-[#e1345e]">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-rose-100 flex items-center justify-center text-[#e1345e] text-lg flex-shrink-0">
+                  <i class="fa-solid fa-palette"></i>
+                </div>
+                <div>
+                  <h4 class="font-heading font-black text-xs text-[#4c4e80]">1. A Estética da Web</h4>
+                  <p class="text-[10px] text-gray-500">Design de Apps, Cores e UI/UX</p>
+                  <div class="flex items-center gap-2 w-36 mt-1.5">
+                    <div class="progress-track flex-1"><div id="progress-bar-design" class="progress-fill" style="width: 0%;"></div></div>
+                    <span id="progress-percent-design" class="text-[10px] font-bold text-[#4c4e80] min-w-[30px] text-right">0%</span>
+                  </div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+            </div>
+
+            <!-- 2. IA -->
+            <div onclick="openJourneyFromHome('ia')" class="app-card app-card-interactive flex items-center justify-between border-l-8 border-[#4c4e80]">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-purple-100 flex items-center justify-center text-[#4c4e80] text-lg flex-shrink-0">
+                  <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                  <h4 class="font-heading font-black text-xs text-[#4c4e80]">2. Comandando Robôs</h4>
+                  <p class="text-[10px] text-gray-500">Prompts Mágicos e IA Generativa</p>
+                  <div class="flex items-center gap-2 w-36 mt-1.5">
+                    <div class="progress-track flex-1"><div id="progress-bar-ia" class="progress-fill" style="width: 0%;"></div></div>
+                    <span id="progress-percent-ia" class="text-[10px] font-bold text-[#4c4e80] min-w-[30px] text-right">0%</span>
+                  </div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+            </div>
+
+            <!-- 3. Dados -->
+            <div onclick="openJourneyFromHome('dados')" class="app-card app-card-interactive flex items-center justify-between border-l-8 border-[#d1a826]">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-amber-100 flex items-center justify-center text-amber-700 text-lg flex-shrink-0">
+                  <i class="fa-solid fa-chart-pie"></i>
+                </div>
+                <div>
+                  <h4 class="font-heading font-black text-xs text-[#4c4e80]">3. Detetive dos Dados</h4>
+                  <p class="text-[10px] text-gray-500">O Algoritmo do TikTok e Métricas</p>
+                  <div class="flex items-center gap-2 w-36 mt-1.5">
+                    <div class="progress-track flex-1"><div id="progress-bar-dados" class="progress-fill" style="width: 0%;"></div></div>
+                    <span id="progress-percent-dados" class="text-[10px] font-bold text-[#4c4e80] min-w-[30px] text-right">0%</span>
+                  </div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+            </div>
+
+            <!-- 4. Segurança -->
+            <div onclick="openJourneyFromHome('seguranca')" class="app-card app-card-interactive flex items-center justify-between border-l-8 border-[#b01a40]">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-red-100 flex items-center justify-center text-[#b01a40] text-lg flex-shrink-0">
+                  <i class="fa-solid fa-shield-halved"></i>
+                </div>
+                <div>
+                  <h4 class="font-heading font-black text-xs text-[#4c4e80]">4. Escudo Digital</h4>
+                  <p class="text-[10px] text-gray-500">Privacidade, Senhas e Antigolpes</p>
+                  <div class="flex items-center gap-2 w-36 mt-1.5">
+                    <div class="progress-track flex-1"><div id="progress-bar-seguranca" class="progress-fill" style="width: 0%;"></div></div>
+                    <span id="progress-percent-seguranca" class="text-[10px] font-bold text-[#4c4e80] min-w-[30px] text-right">0%</span>
+                  </div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+            </div>
+
+            <!-- 5. Programação -->
+            <div onclick="openJourneyFromHome('programacao')" class="app-card app-card-interactive flex items-center justify-between border-l-8 border-[#4c4e80]">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-purple-100 flex items-center justify-center text-[#4c4e80] text-lg flex-shrink-0">
+                  <i class="fa-solid fa-terminal"></i>
+                </div>
+                <div>
+                  <h4 class="font-heading font-black text-xs text-[#4c4e80]">5. A Língua das Máquinas</h4>
+                  <p class="text-[10px] text-gray-500">Binários, Lógica e Criando Jogos</p>
+                  <div class="flex items-center gap-2 w-36 mt-1.5">
+                    <div class="progress-track flex-1"><div id="progress-bar-programacao" class="progress-fill" style="width: 0%;"></div></div>
+                    <span id="progress-percent-programacao" class="text-[10px] font-bold text-[#4c4e80] min-w-[30px] text-right">0%</span>
+                  </div>
+                </div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-gray-300 text-xs"></i>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: MAPA DAS JORNADAS ==================== -->
+      <section id="view-trail" class="app-view hidden space-y-4">
+        <div class="flex items-center justify-between">
+          <button type="button" onclick="switchView('home')" class="text-xs font-heading font-bold text-[#4c4e80] flex items-center gap-2 hover:text-[#e1345e] transition-colors">
+            <i class="fa-solid fa-arrow-left"></i> Voltar ao Painel
+          </button>
+          <span id="trail-level-counter" class="text-[10px] font-bold text-gray-400 uppercase font-heading">
+            0% CONCLUÍDO
+          </span>
+        </div>
+
+        <nav class="flex gap-2 overflow-x-auto no-scrollbar py-1">
+          <button type="button" onclick="renderJourneyTrail('design')" data-journey-tab="design" class="wardrobe-tab active">
+            <i class="fa-solid fa-palette mr-1"></i> Design
+          </button>
+          <button type="button" onclick="renderJourneyTrail('ia')" data-journey-tab="ia" class="wardrobe-tab">
+            <i class="fa-solid fa-robot mr-1"></i> IA
+          </button>
+          <button type="button" onclick="renderJourneyTrail('dados')" data-journey-tab="dados" class="wardrobe-tab">
+            <i class="fa-solid fa-chart-pie mr-1"></i> Dados
+          </button>
+          <button type="button" onclick="renderJourneyTrail('seguranca')" data-journey-tab="seguranca" class="wardrobe-tab">
+            <i class="fa-solid fa-shield-halved mr-1"></i> Segurança
+          </button>
+          <button type="button" onclick="renderJourneyTrail('programacao')" data-journey-tab="programacao" class="wardrobe-tab">
+            <i class="fa-solid fa-terminal mr-1"></i> Código
+          </button>
+        </nav>
+
+        <div id="trail-container"></div>
+      </section>
+
+      <!-- ==================== VIEW 3: CADERNO DE BOLSO ==================== -->
+      <section id="view-notebook" class="app-view hidden space-y-4">
+        <div class="text-center mb-4">
+          <h2 class="font-heading font-black text-2xl text-[#4c4e80] flex items-center justify-center gap-2">
+            <i class="fa-solid fa-book-open text-[#e1345e]"></i> Caderno de Bolso
+          </h2>
+          <p class="text-xs text-gray-600 mt-1">Toque em qualquer card para abrir o diagrama ilustrado e recarregar energia!</p>
+        </div>
+
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" onclick="filterNotebook('all')" class="wardrobe-tab active" data-nb-filter="all">Todas</button>
+          <button type="button" onclick="filterNotebook('design')" class="wardrobe-tab" data-nb-filter="design">Design</button>
+          <button type="button" onclick="filterNotebook('ia')" class="wardrobe-tab" data-nb-filter="ia">IA</button>
+          <button type="button" onclick="filterNotebook('dados')" class="wardrobe-tab" data-nb-filter="dados">Dados</button>
+          <button type="button" onclick="filterNotebook('seguranca')" class="wardrobe-tab" data-nb-filter="seguranca">Segurança</button>
+          <button type="button" onclick="filterNotebook('programacao')" class="wardrobe-tab" data-nb-filter="programacao">Código</button>
+        </div>
+
+        <div id="notebook-entries" class="space-y-3 pt-1"></div>
+      </section>
+
+      <!-- ==================== VIEW 4: PERFIL, AVATAR & MEDALHAS (SEM CONFIGURAÇÕES!) ==================== -->
+      <section id="view-profile" class="app-view hidden space-y-5">
+
+        <!-- Cartão Principal da Jogadora -->
+        <div class="app-card text-center relative overflow-hidden">
+          <div class="avatar-stage mb-3">
+            <div id="studio-avatar-slot"></div>
+          </div>
+
+          <h3 id="profile-user" class="font-heading font-black text-xl text-[#4c4e80] leading-tight">@aluna</h3>
+          <span id="profile-title" class="inline-block px-3 py-1 rounded-full text-[10px] font-heading font-bold bg-amber-100 text-amber-800 uppercase mt-1">
+            Amelia Curiosa
+          </span>
+
+          <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-gray-100">
+            <div>
+              <span id="profile-xp" class="font-heading font-black text-2xl text-[#e1345e] block">100</span>
+              <span class="text-[10px] uppercase font-bold text-gray-400">Girassóis Coletados</span>
+            </div>
+            <div>
+              <span id="profile-levels" class="font-heading font-black text-2xl text-[#4c4e80] block">0</span>
+              <span class="text-[10px] uppercase font-bold text-gray-400">Fases Concluídas</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Estúdio de Estilo do Avatar -->
+        <div class="app-card space-y-4">
+          <div class="flex items-center justify-between border-b pb-2">
+            <h4 class="font-heading font-black text-xs text-[#4c4e80] uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-wand-magic-sparkles text-[#e1345e]"></i> PERSONALIZAR AVATAR
+            </h4>
+            <span class="text-[9px] font-bold text-gray-400 uppercase">Ao vivo</span>
+          </div>
+
+          <div>
+            <label class="text-[10px] font-heading uppercase text-gray-400 font-bold block mb-2">Tom de Pele</label>
+            <div class="swatch-grid" id="skin-picker"></div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <label class="text-[10px] font-heading uppercase text-gray-400 font-bold block mb-2">Estilo de Cabelo</label>
+            <div class="grid grid-cols-3 gap-2" id="hair-picker"></div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <label class="text-[10px] font-heading uppercase text-gray-400 font-bold block mb-2">Cor do Cabelo</label>
+            <div class="swatch-grid" id="hair-color-picker"></div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <label class="text-[10px] font-heading uppercase text-gray-400 font-bold block mb-2">Roupa</label>
+            <div class="grid grid-cols-2 gap-2" id="outfit-picker"></div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <label class="text-[10px] font-heading uppercase text-gray-400 font-bold block mb-2">Cor da Roupa</label>
+            <div class="swatch-grid" id="outfit-color-picker"></div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <label class="text-[10px] font-heading uppercase text-gray-400 font-bold block mb-2">Acessórios Tech</label>
+            <div class="grid grid-cols-3 gap-2" id="acc-picker"></div>
+          </div>
+
+          <div class="pt-3 border-t border-gray-100">
+            <label class="text-[10px] font-heading uppercase text-gray-400 font-bold block mb-2">Cor do Fundo (Aura)</label>
+            <div class="swatch-grid" id="aura-picker"></div>
+          </div>
+        </div>
+
+        <!-- Galeria de Conquistas / Medalhas -->
+        <div class="app-card">
+          <div class="flex items-center justify-between border-b pb-2.5 mb-3.5">
+            <h4 class="font-heading font-black text-xs text-[#4c4e80] uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-award text-amber-500"></i> MINHAS CONQUISTAS
+            </h4>
+            <span id="badges-unlocked-count" class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-200">
+              1 / 13
+            </span>
+          </div>
+
+          <div id="badges-grid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ==================== 4. MODAL PEDAGÓGICO (PÍLULA ➡️ DESAFIO) ==================== -->
+    <div id="game-modal" class="modal-backdrop hidden">
+      <div id="modal-body" class="modal-sheet"></div>
+    </div>
+
+    <!-- ==================== 5. MODAL EXPLICATIVO DOS STATUS ==================== -->
+    <div id="info-modal" class="modal-backdrop hidden">
+      <div id="info-modal-body" class="modal-sheet text-center"></div>
+    </div>
+
+    <!-- ==================== 6. MODAL DO CADERNO DE BOLSO (LEITOR ESTÁTICO) ==================== -->
+    <div id="notebook-modal" class="modal-backdrop hidden">
+      <div id="notebook-modal-body" class="modal-sheet"></div>
+    </div>
+
+    <!-- ==================== 7. MODAL DE CONFIGURAÇÕES (SEPARADO DO PERFIL!) ==================== -->
+    <div id="settings-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet space-y-4">
+        <div class="flex items-center justify-between border-b pb-2.5">
+          <h3 class="font-heading font-black text-base text-[#4c4e80] flex items-center gap-2">
+            <i class="fa-solid fa-gear text-[#e1345e]"></i> Configurações da Conta
+          </h3>
+          <button type="button" onclick="closeSettingsModal()" class="text-gray-400 hover:text-black text-lg p-1" aria-label="Fechar configurações">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <div class="p-3 rounded-xl bg-purple-50 border border-purple-100 text-xs">
+          <span class="text-[9px] font-heading font-bold uppercase text-gray-400 block">E-mail cadastrado</span>
+          <span id="settings-email" class="font-bold text-[#4c4e80]">aluna@ameliasemtech.com.br</span>
+        </div>
+
+        <div>
+          <label class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Alterar @ de jogadora</label>
+          <input type="text" id="edit-username" placeholder="@novo.nome" class="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 text-xs font-bold text-gray-800 outline-none focus:border-[#4c4e80]">
+        </div>
+
+        <div>
+          <label class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Nova Senha Secreta</label>
+          <input type="password" id="edit-password" placeholder="Mínimo 6 dígitos" minlength="6" class="w-full px-3 py-2.5 rounded-xl border-2 border-gray-200 text-xs font-bold text-gray-800 outline-none focus:border-[#4c4e80]">
+        </div>
+
+        <button type="button" onclick="saveProfileSettings()" class="w-full py-3 btn-3d btn-3d-roxo text-xs">
+          <i class="fa-solid fa-floppy-disk"></i> Salvar Alterações
+        </button>
+
+        <div class="pt-3 border-t border-gray-100">
+          <button type="button" onclick="logout()" class="w-full py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-[#e1345e] font-heading font-bold text-xs flex items-center justify-center gap-2">
+            <i class="fa-solid fa-right-from-bracket"></i> Sair desta conta
+          </button>
+          <p class="text-[10px] text-center text-gray-400 mt-1.5">Seu progresso fica salvo neste aparelho.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 8. MODAL "SOBRE O AMELIAS" (PROJETO & FUNDADORA) ==================== -->
+    <div id="about-modal" class="modal-backdrop hidden">
+      <div class="modal-sheet space-y-4">
+        <div class="flex items-center justify-between border-b pb-2.5">
+          <h3 class="font-heading font-black text-base text-[#4c4e80] flex items-center gap-2">
+            <i class="fa-solid fa-circle-info text-[#e1345e]"></i> Sobre o Amelias Play
+          </h3>
+          <button type="button" onclick="closeAboutModal()" class="text-gray-400 hover:text-black text-lg p-1" aria-label="Fechar sobre">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Logo e Apresentação -->
+        <div class="text-center space-y-2">
+          <div class="auth-logo-wrap" style="width:74px; height:74px; margin-bottom:0.4rem;">
+            <img src="assets/img/logo.png" alt="Logo Amelias em Tech" class="official-logo-img"
+                 onerror="this.onerror=null; this.style.display='none'; this.nextElementSibling.style.display='block';">
+            <svg style="display:none; width:100%; height:100%;" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="60" cy="60" r="60" fill="#4c4e80"/>
+              <g fill="#fbd45c">
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(36 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(72 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(108 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(144 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(180 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(216 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(252 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(288 60 60)"/>
+                <path d="M60 8 Q72 22 60 36 Q48 22 60 8 Z" transform="rotate(324 60 60)"/>
+              </g>
+              <rect x="44" y="44" width="9" height="9" rx="3" fill="#e1345e"/>
+              <rect x="55.5" y="44" width="9" height="9" rx="1" fill="#fadaa3"/>
+              <rect x="67" y="44" width="9" height="9" rx="3" fill="#e1345e"/>
+              <rect x="44" y="55.5" width="9" height="9" rx="1" fill="#fadaa3"/>
+              <rect x="55.5" y="55.5" width="9" height="9" rx="1" fill="#e1345e"/>
+              <rect x="67" y="55.5" width="9" height="9" rx="1" fill="#fadaa3"/>
+              <rect x="44" y="67" width="9" height="9" rx="3" fill="#e1345e"/>
+              <rect x="55.5" y="67" width="9" height="9" rx="1" fill="#fadaa3"/>
+              <rect x="67" y="67" width="9" height="9" rx="3" fill="#e1345e"/>
+            </svg>
+          </div>
+          <h4 class="font-heading font-black text-lg text-[#4c4e80]">Amelias em Tech</h4>
+          <p class="text-xs text-gray-700 leading-relaxed">
+            O <strong>Amelias Play</strong> é a vertente gamificada do projeto <strong>Amelias em Tech</strong>. Aqui, Amelia não é quem não tem querer: é escolha, autonomia e protagonismo tecnológico para meninas de 10 a 17 anos!
+          </p>
+        </div>
+
+        <!-- Dados Reais do Site Oficial -->
+        <div>
+          <p class="text-[10px] font-heading font-black text-[#4c4e80] uppercase tracking-wider text-center">
+            Por que nossa missão importa?
+          </p>
+          <div class="about-stat-grid">
+            <div class="about-stat-item">
+              <strong>&lt;20%</strong>
+              <span>mulheres na TI no Brasil (Pretalab 2023)</span>
+            </div>
+            <div class="about-stat-item">
+              <strong>15%</strong>
+              <span>concluintes em TI (IBGE / Censo 2022)</span>
+            </div>
+            <div class="about-stat-item">
+              <strong>2110</strong>
+              <span>previsão de paridade (Softex)</span>
+            </div>
+            <div class="about-stat-item">
+              <strong>8,4%</strong>
+              <span>presença em MG (Serasa Experian)</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card da Fundadora -->
+        <div class="founder-card">
+          <img id="about-founder-photo" src="assets/img/paula.jpg" alt="Paula Luiza" class="founder-photo">
+          <div class="flex-1 min-w-0">
+            <span class="text-[9px] font-heading font-black text-[#e1345e] uppercase block">Idealizadora</span>
+            <h5 class="font-heading font-black text-sm text-[#4c4e80]">Paula Luiza</h5>
+            <p class="text-[11px] text-gray-700 leading-snug mt-0.5">
+              Cientista da Computação e Diretora na WorldWide Women in Tech. A educação e a tecnologia mudaram minha vida (e podem mudar a sua também)!
+            </p>
+            <div class="flex gap-3 mt-2 text-base">
+              <a href="https://instagram.com/techpaulaluiza" target="_blank" rel="noopener noreferrer" class="text-[#e1345e]" aria-label="Instagram da Paula">
+                <i class="fa-brands fa-instagram"></i>
+              </a>
+              <a href="https://linkedin.com/in/paulalcssantos" target="_blank" rel="noopener noreferrer" class="text-[#4c4e80]" aria-label="LinkedIn da Paula">
+                <i class="fa-brands fa-linkedin"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Links Oficiais -->
+        <div class="grid grid-cols-2 gap-2">
+          <a href="https://www.ameliasemtech.com.br" target="_blank" rel="noopener noreferrer" class="py-2.5 btn-3d btn-3d-rosa text-[10px]">
+            <i class="fa-solid fa-globe"></i> Site Oficial
+          </a>
+          <a href="https://instagram.com/ameliasemtech" target="_blank" rel="noopener noreferrer" class="py-2.5 btn-3d btn-3d-amarelo text-[10px]">
+            <i class="fa-brands fa-instagram"></i> @ameliasemtech
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== 9. NAVEGAÇÃO INFERIOR DOCK (4 ABAS) ==================== -->
+    <nav class="bottom-nav">
+      <button type="button" onclick="switchView('home')" data-nav-btn="home" class="nav-tab active">
+        <i class="fa-solid fa-house"></i>
+        <span>Início</span>
+      </button>
+      <button type="button" onclick="switchView('trail')" data-nav-btn="trail" class="nav-tab">
+        <i class="fa-solid fa-map-location-dot"></i>
+        <span>Jornadas</span>
+      </button>
+      <button type="button" onclick="switchView('notebook')" data-nav-btn="notebook" class="nav-tab">
+        <i class="fa-solid fa-book-bookmark"></i>
+        <span>Caderno</span>
+      </button>
+      <button type="button" onclick="switchView('profile')" data-nav-btn="profile" class="nav-tab">
+        <i class="fa-solid fa-circle-user"></i>
+        <span>Perfil</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- ==================== SCRIPTS MODULARES ==================== -->
+  <script src="js/avatar.js"></script>
+  <script src="js/journeys.js"></script>
+  <script src="js/stories.js"></script>
+  <script src="js/widgets.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
