@@ -77,7 +77,6 @@ function saveCloudUser() {
     .then(() => firebaseDb.collection('users').doc(uid).set({
       ...payload,
       uid,
-      email: firebaseAuth.currentUser.email,
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     }, { merge: true }));
   cloudSaveQueue.catch(err => {
@@ -97,6 +96,9 @@ function firebaseErrorMessage(error) {
     'auth/wrong-password': 'Senha incorreta. Confira e tente novamente.',
     'auth/invalid-credential': 'E-mail ou senha incorretos.',
     'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco e tente novamente.',
+    'auth/invalid-action-code': 'Este link não é mais válido. Solicite um novo e-mail.',
+    'auth/network-request-failed': 'Falha de conexão. Confira sua internet e tente novamente.',
+    'auth/operation-not-allowed': 'O método de autenticação por e-mail e senha não está habilitado no Firebase.',
     'permission-denied': 'O banco ainda não está liberado pelas regras de segurança.'
   };
   return messages[code] || 'Não foi possível concluir. Tente novamente.';
@@ -236,7 +238,16 @@ window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("auth-screen")?.classList.remove("hidden");
       return;
     }
+    // Durante o cadastro, handleAuth envia a verificação e encerra a sessão.
+    if (isCreatingAccount) return;
     try {
+      await authUser.reload();
+      if (!firebaseAuth.currentUser?.emailVerified) {
+        await firebaseAuth.signOut();
+        document.getElementById("auth-screen")?.classList.remove("hidden");
+        showToast('Seu e-mail ainda não foi validado. Confira sua caixa de entrada ou solicite outro link.', 'warn');
+        return;
+      }
       const snap = await firebaseDb.collection('users').doc(authUser.uid).get();
       if (!snap.exists) {
         if (isCreatingAccount) return;
@@ -355,6 +366,51 @@ function toggleAuth(isLogin) {
   }
 }
 
+function togglePasswordVisibility(inputId, button) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const showing = input.type === 'password';
+  input.type = showing ? 'text' : 'password';
+  button?.setAttribute('aria-label', showing ? 'Ocultar senha' : 'Mostrar senha');
+  const icon = button?.querySelector('i');
+  if (icon) icon.className = showing ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+}
+
+async function sendPasswordReset() {
+  if (!firebaseReady) return showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
+  const email = document.getElementById('login-email')?.value.trim();
+  if (!email) return showToast('Digite seu e-mail no campo de login primeiro.', 'warn');
+  try {
+    await firebaseAuth.sendPasswordResetEmail(email);
+    showToast('Se houver uma conta com esse e-mail, enviaremos as instruções para redefinir a senha.', 'success');
+  } catch (error) {
+    console.error('Erro ao solicitar redefinição de senha:', error);
+    showToast(firebaseErrorMessage(error), 'warn');
+  }
+}
+
+async function resendVerificationEmail() {
+  if (!firebaseReady) return showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
+  const email = document.getElementById('login-email')?.value.trim();
+  const password = document.getElementById('login-pass')?.value;
+  if (!email || !password) return showToast('Preencha seu e-mail e senha para reenviar a validação.', 'warn');
+  try {
+    const credential = await firebaseAuth.signInWithEmailAndPassword(email, password);
+    await credential.user.reload();
+    if (credential.user.emailVerified) {
+      showToast('Seu e-mail já está validado. Você pode entrar normalmente.', 'success');
+      return;
+    }
+    await credential.user.sendEmailVerification();
+    await firebaseAuth.signOut();
+    showToast('Enviamos outro link de validação. Confira também o spam.', 'success');
+  } catch (error) {
+    console.error('Erro ao reenviar verificação:', error);
+    try { await firebaseAuth.signOut(); } catch (_) {}
+    showToast(firebaseErrorMessage(error), 'warn');
+  }
+}
+
 async function handleAuth(e, isLogin) {
   e.preventDefault();
   if (!firebaseReady) {
@@ -367,8 +423,16 @@ async function handleAuth(e, isLogin) {
     if (isLogin) {
       const email = document.getElementById("login-email").value.trim();
       const password = document.getElementById("login-pass").value;
-      await firebaseAuth.signInWithEmailAndPassword(email, password);
-      // O listener onAuthStateChanged carrega o perfil.
+      const credential = await firebaseAuth.signInWithEmailAndPassword(email, password);
+      await credential.user.reload();
+      if (!credential.user.emailVerified) {
+        try { await credential.user.sendEmailVerification(); }
+        catch (verificationError) { console.error('Falha ao reenviar verificação:', verificationError); }
+        await firebaseAuth.signOut();
+        showToast('Seu e-mail ainda não foi validado. Enviamos um novo link, se possível. Confira o spam.', 'warn');
+        return;
+      }
+      // O listener onAuthStateChanged carrega o perfil verificado.
     } else {
       const tag = normalizeTag(document.getElementById("signup-user").value);
       const email = document.getElementById("signup-email").value.trim();
@@ -402,15 +466,21 @@ async function handleAuth(e, isLogin) {
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
         lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
       });
-      try { await credential.user.sendEmailVerification(); } catch (verificationError) { console.warn('Não foi possível enviar verificação:', verificationError); }
+      // Não liberar o jogo antes da confirmação do endereço de e-mail.
+      await credential.user.sendEmailVerification();
+      await firebaseAuth.signOut();
       isCreatingAccount = false;
-      enterApp();
-      showToast('Conta criada! Enviamos um e-mail de verificação.', 'success');
+      toggleAuth(true);
+      const loginEmail = document.getElementById('login-email');
+      if (loginEmail) loginEmail.value = email;
+      showToast('Perfil criado! Enviamos um link de validação. Confirme seu e-mail antes de entrar.', 'success');
     }
   } catch (error) {
     isCreatingAccount = false;
     console.error('Erro de autenticação:', error);
     if (error?.message === 'USERNAME_TAKEN') showToast('Esse @ já está em uso! Escolha outro.', 'warn');
+    else if (error?.code === 'auth/unauthorized-continue-uri') showToast('O domínio do aplicativo não está autorizado nas configurações do Firebase Authentication.', 'warn');
+    else if (error?.code === 'auth/invalid-continue-uri') showToast('O endereço de retorno da validação está inválido. Revise a configuração do Firebase.', 'warn');
     else showToast(firebaseErrorMessage(error), 'warn');
     playSound('wrong');
   } finally {
