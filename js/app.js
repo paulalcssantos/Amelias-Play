@@ -783,7 +783,7 @@ function explainStatus(type) {
       <div class="w-16 h-16 mx-auto rounded-full bg-orange-100 text-orange-500 flex items-center justify-center text-3xl mb-3">
         <i class="fa-solid fa-fire"></i>
       </div>
-      <h3 class="font-heading font-black text-xl text-orange-500 mb-2">Chama da Ofensiva</h3>
+      <h3 class="font-heading font-black text-xl text-orange-500 mb-2">Chama da Sequência</h3>
       <p class="text-xs text-gray-700 leading-relaxed mb-4">
         Mostra quantos dias seguidos você abriu o Amelias Play. Complete 7 dias seguidos para conquistar a medalha <strong>Chama Eterna</strong>!
       </p>`;
@@ -851,7 +851,7 @@ function claimDailyReward() {
   showToast(
     unlockedNow
       ? "Medalha CHAMA ETERNA desbloqueada +20 Girassóis!"
-      : `Ofensiva: ${currentUser.streak} dia(s)! +20 Girassóis!`,
+      : `Sequência: ${currentUser.streak} dia(s)! +20 Girassóis!`,
     'success'
   );
 }
@@ -862,7 +862,7 @@ function checkStreakBadge() {
       id: 'b_streak7',
       name: 'Chama Eterna',
       icon: 'fa-fire',
-      desc: 'Manteve a ofensiva por 7 dias seguidos!'
+      desc: 'Manteve a frequência por 7 dias seguidos!'
     });
     return true;
   }
@@ -1157,7 +1157,7 @@ const ALL_BADGES = [
   { id: 'b_cap4',    name: 'Rumo ao Topo',     icon: 'fa-rocket',          desc: 'Completou 20 fases' },
   { id: 'b_cap50',   name: 'Metade do Mapa',   icon: 'fa-compass',         desc: 'Completou 50 fases' },
   { id: 'b_cap100',  name: 'Lenda Amelias',    icon: 'fa-trophy',          desc: 'Completou 100 fases' },
-  { id: 'b_streak7', name: 'Chama Eterna',     icon: 'fa-fire',            desc: '7 dias de ofensiva' },
+  { id: 'b_streak7', name: 'Chama Eterna',     icon: 'fa-fire',            desc: 'Sequência de 7 dias' },
   { id: 'b_design',  name: 'Arquiteta UI/UX',  icon: 'fa-palette',         desc: 'Zerou Design (20/20)' },
   { id: 'b_ia',      name: 'Estrategista IA',  icon: 'fa-robot',           desc: 'Zerou IA (20/20)' },
   { id: 'b_dados',   name: 'Cientista Dados',  icon: 'fa-chart-pie',       desc: 'Zerou Dados (20/20)' },
