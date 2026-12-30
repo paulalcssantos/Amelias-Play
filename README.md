@@ -49,4 +49,4 @@ Em desenvolvimento.
 
 ---
 
-Desenvolvido com carinho pelo projeto por Paula Luiza.
+Desenvolvido com carinho por [Paula Luiza](https://www.linkedin.com/in/paulalcssantos/).
