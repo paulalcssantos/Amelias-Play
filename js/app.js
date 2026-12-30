@@ -173,18 +173,45 @@ function showToast(message, tone = 'info') {
 // 2. MOTOR DE EFEITOS SONOROS NATIVOS (WEB AUDIO API)
 // --------------------------------------------------------------------------
 const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
-const audioCtx = AudioCtxClass ? new AudioCtxClass() : null;
+let audioCtx = null;
+
+function initializeAudioContext() {
+  if (!AudioCtxClass) return null;
+  if (!audioCtx || audioCtx.state === 'closed') {
+    audioCtx = new AudioCtxClass();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(error => {
+      console.warn('Não foi possível liberar o áudio:', error);
+    });
+  }
+  return audioCtx;
+}
+
+// Navegadores mobile exigem uma interação explícita antes de liberar o áudio.
+// O primeiro toque/clique/tecla prepara o contexto antes dos efeitos do jogo.
+function unlockGameAudio() {
+  const context = initializeAudioContext();
+  if (context && context.state === 'running') {
+    window.removeEventListener('pointerdown', unlockGameAudio, true);
+    window.removeEventListener('touchend', unlockGameAudio, true);
+    window.removeEventListener('keydown', unlockGameAudio, true);
+  }
+}
+
+window.addEventListener('pointerdown', unlockGameAudio, { once: true, capture: true });
+window.addEventListener('touchend', unlockGameAudio, { once: true, capture: true });
+window.addEventListener('keydown', unlockGameAudio, { once: true, capture: true });
 
 function playSound(type) {
-  if (!audioCtx) return;
-  if (audioCtx.state === 'suspended') {
-    audioCtx.resume();
-  }
-  const now = audioCtx.currentTime;
+  const context = initializeAudioContext();
+  if (!context) return;
+  if (context.state !== 'running') return;
+  const now = context.currentTime;
 
   if (type === 'correct') {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const osc = context.createOscillator();
+    const gain = context.createGain();
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(523.25, now);
     osc.frequency.setValueAtTime(659.25, now + 0.09);
@@ -192,31 +219,31 @@ function playSound(type) {
     gain.gain.setValueAtTime(0.2, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.38);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(context.destination);
     osc.start(now);
     osc.stop(now + 0.38);
   } else if (type === 'wrong') {
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
+    const osc = context.createOscillator();
+    const gain = context.createGain();
     osc.type = 'sawtooth';
     osc.frequency.setValueAtTime(220, now);
     osc.frequency.linearRampToValueAtTime(140, now + 0.22);
     gain.gain.setValueAtTime(0.14, now);
     gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
     osc.connect(gain);
-    gain.connect(audioCtx.destination);
+    gain.connect(context.destination);
     osc.start(now);
     osc.stop(now + 0.25);
   } else if (type === 'fanfare') {
     [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
+      const osc = context.createOscillator();
+      const gain = context.createGain();
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, now + idx * 0.11);
       gain.gain.setValueAtTime(0.22, now + idx * 0.11);
       gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.11 + 0.38);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(context.destination);
       osc.start(now + idx * 0.11);
       osc.stop(now + idx * 0.11 + 0.38);
     });
