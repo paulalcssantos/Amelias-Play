@@ -1173,3 +1173,11 @@ html, body {
   .status-pill { font-size: 0.75rem; }
   .status-pill .text-\[9px\] { font-size: 0.75rem !important; }
 }
+
+/* Mantém o card principal do avatar fixo durante a rolagem */
+#view-profile > .app-card:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background-color: var(--branco);
+}
