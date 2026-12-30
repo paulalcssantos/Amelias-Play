@@ -46,6 +46,7 @@ let firebaseAuth = null;
 let firebaseDb = null;
 let firebaseReady = false;
 let isCreatingAccount = false;
+let isGoogleAuthFlow = false;
 let cloudSaveQueue = Promise.resolve();
 
 function initializeAmeliasFirebase() {
