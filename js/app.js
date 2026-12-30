@@ -42,6 +42,67 @@ let currentJourneyKey = 'design';
 let currentActiveLevel = null;
 let currentLevelMistakes = 0;
 let notebookActiveFilter = 'all';
+let firebaseAuth = null;
+let firebaseDb = null;
+let firebaseReady = false;
+let isCreatingAccount = false;
+let cloudSaveQueue = Promise.resolve();
+
+function initializeAmeliasFirebase() {
+  if (!window.firebase || !window.firebaseConfig) {
+    console.error('Firebase SDK ou firebaseConfig não carregado.');
+    return false;
+  }
+  if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+  firebaseAuth = firebase.auth();
+  firebaseDb = firebase.firestore();
+  firebaseReady = true;
+  return true;
+}
+
+function userDocumentData(user) {
+  const data = { ...user };
+  delete data.password;
+  delete data.email;
+  delete data.uid;
+  return data;
+}
+
+function saveCloudUser() {
+  if (!firebaseReady || !firebaseAuth?.currentUser || !currentUser) return Promise.resolve();
+  const uid = firebaseAuth.currentUser.uid;
+  const payload = userDocumentData(currentUser);
+  cloudSaveQueue = cloudSaveQueue
+    .catch(() => {})
+    .then(() => firebaseDb.collection('users').doc(uid).set({
+      ...payload,
+      uid,
+      updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+    }, { merge: true }));
+  cloudSaveQueue.catch(err => {
+    console.error('Falha ao sincronizar progresso:', err);
+    showToast('Não foi possível sincronizar agora. Confira sua conexão.', 'warn');
+  });
+  return cloudSaveQueue;
+}
+
+function firebaseErrorMessage(error) {
+  const code = error?.code || '';
+  const messages = {
+    'auth/email-already-in-use': 'Esse e-mail já está cadastrado.',
+    'auth/invalid-email': 'Digite um e-mail válido.',
+    'auth/weak-password': 'A senha precisa ter pelo menos 6 caracteres.',
+    'auth/user-not-found': 'Não encontramos uma conta com esse e-mail.',
+    'auth/wrong-password': 'Senha incorreta. Confira e tente novamente.',
+    'auth/invalid-credential': 'E-mail ou senha incorretos.',
+    'auth/too-many-requests': 'Muitas tentativas. Aguarde um pouco e tente novamente.',
+    'auth/invalid-action-code': 'Este link não é mais válido. Solicite um novo e-mail.',
+    'auth/network-request-failed': 'Falha de conexão. Confira sua internet e tente novamente.',
+    'auth/operation-not-allowed': 'O método de autenticação por e-mail e senha não está habilitado no Firebase.',
+    'permission-denied': 'O banco ainda não está liberado pelas regras de segurança.'
+  };
+  return messages[code] || 'Não foi possível concluir. Tente novamente.';
+}
 
 function cloneDefaultUser(overrides = {}) {
   return Object.assign(
@@ -165,15 +226,44 @@ function playSound(type) {
 // 3. INICIALIZAÇÃO & MIGRAÇÃO SEGURA
 // --------------------------------------------------------------------------
 window.addEventListener("DOMContentLoaded", () => {
-  migrateLegacyAccount();
-  loadCurrentSession();
   setupModalBackdropClosing();
-
-  if (currentUser) {
-    enterApp();
-  } else {
-    document.getElementById("auth-screen").classList.remove("hidden");
+  if (!initializeAmeliasFirebase()) {
+    document.getElementById("auth-screen")?.classList.remove("hidden");
+    showToast('Não foi possível iniciar a conexão segura.', 'warn');
+    return;
   }
+  firebaseAuth.onAuthStateChanged(async (authUser) => {
+    currentUser = null;
+    if (!authUser) {
+      document.getElementById("auth-screen")?.classList.remove("hidden");
+      return;
+    }
+    // Durante o cadastro, handleAuth envia a verificação e encerra a sessão.
+    if (isCreatingAccount) return;
+    try {
+      await authUser.reload();
+      if (!firebaseAuth.currentUser?.emailVerified) {
+        await firebaseAuth.signOut();
+        document.getElementById("auth-screen")?.classList.remove("hidden");
+        showToast('Seu e-mail ainda não foi validado. Confira sua caixa de entrada ou solicite outro link.', 'warn');
+        return;
+      }
+      const snap = await firebaseDb.collection('users').doc(authUser.uid).get();
+      if (!snap.exists) {
+        if (isCreatingAccount) return;
+        await firebaseAuth.signOut();
+        document.getElementById("auth-screen")?.classList.remove("hidden");
+        return;
+      }
+      currentUser = hydrateUser({ ...snap.data(), email: authUser.email });
+      await firebaseDb.collection('users').doc(authUser.uid).set({ lastLoginAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+      enterApp();
+    } catch (error) {
+      console.error(error);
+      showToast(firebaseErrorMessage(error), 'warn');
+      document.getElementById("auth-screen")?.classList.remove("hidden");
+    }
+  });
 });
 
 function setupModalBackdropClosing() {
@@ -233,11 +323,8 @@ function loadCurrentSession() {
 function saveUserData() {
   if (!currentUser) return;
   updateUserTitle();
-  const accounts = getAllAccounts();
-  accounts[currentUser.username] = currentUser;
-  saveAllAccounts(accounts);
-  localStorage.setItem(STORAGE_SESSION_KEY, currentUser.username);
   updateUI();
+  saveCloudUser();
 }
 
 function updateUserTitle() {
@@ -279,56 +366,131 @@ function toggleAuth(isLogin) {
   }
 }
 
-function handleAuth(e, isLogin) {
-  e.preventDefault();
-  const accounts = getAllAccounts();
+function togglePasswordVisibility(inputId, button) {
+  const input = document.getElementById(inputId);
+  if (!input) return;
+  const showing = input.type === 'password';
+  input.type = showing ? 'text' : 'password';
+  button?.setAttribute('aria-label', showing ? 'Ocultar senha' : 'Mostrar senha');
+  const icon = button?.querySelector('i');
+  if (icon) icon.className = showing ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
+}
 
-  if (isLogin) {
-    const tag = normalizeTag(document.getElementById("login-user").value);
-    const passInput = document.getElementById("login-pass").value;
-
-    if (!accounts[tag]) {
-      playSound('wrong');
-      showToast("Conta não encontrada! Crie uma em Nova Conta.", 'warn');
-      return;
-    }
-
-    const savedPass = accounts[tag].password || "";
-    if (savedPass && savedPass !== passInput) {
-      playSound('wrong');
-      showToast("Senha incorreta! Confira e tente de novo.", 'warn');
-      return;
-    }
-
-    currentUser = hydrateUser(accounts[tag]);
-    localStorage.setItem(STORAGE_SESSION_KEY, currentUser.username);
-    enterApp();
-  } else {
-    const tag = normalizeTag(document.getElementById("signup-user").value);
-    const email = document.getElementById("signup-email").value.trim();
-    const pass = document.getElementById("signup-pass").value;
-
-    if (accounts[tag]) {
-      playSound('wrong');
-      showToast("Esse @ já está em uso! Escolha outro ou clique em Entrar.", 'warn');
-      return;
-    }
-
-    currentUser = cloneDefaultUser({
-      username: tag,
-      email: email,
-      password: pass
-    });
-
-    saveUserData();
-    enterApp();
+async function sendPasswordReset() {
+  if (!firebaseReady) return showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
+  const email = document.getElementById('login-email')?.value.trim();
+  if (!email) return showToast('Digite seu e-mail no campo de login primeiro.', 'warn');
+  try {
+    await firebaseAuth.sendPasswordResetEmail(email);
+    showToast('Se houver uma conta com esse e-mail, enviaremos as instruções para redefinir a senha.', 'success');
+  } catch (error) {
+    console.error('Erro ao solicitar redefinição de senha:', error);
+    showToast(firebaseErrorMessage(error), 'warn');
   }
 }
 
-function logout() {
-  if (confirm(`Deseja sair da conta ${currentUser.username}? Seu progresso ficará salvo!`)) {
-    localStorage.removeItem(STORAGE_SESSION_KEY);
-    location.reload();
+async function resendVerificationEmail() {
+  if (!firebaseReady) return showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
+  const email = document.getElementById('login-email')?.value.trim();
+  const password = document.getElementById('login-pass')?.value;
+  if (!email || !password) return showToast('Preencha seu e-mail e senha para reenviar a validação.', 'warn');
+  try {
+    const credential = await firebaseAuth.signInWithEmailAndPassword(email, password);
+    await credential.user.reload();
+    if (credential.user.emailVerified) {
+      showToast('Seu e-mail já está validado. Você pode entrar normalmente.', 'success');
+      return;
+    }
+    await credential.user.sendEmailVerification();
+    await firebaseAuth.signOut();
+    showToast('Enviamos outro link de validação. Confira também o spam.', 'success');
+  } catch (error) {
+    console.error('Erro ao reenviar verificação:', error);
+    try { await firebaseAuth.signOut(); } catch (_) {}
+    showToast(firebaseErrorMessage(error), 'warn');
+  }
+}
+
+async function handleAuth(e, isLogin) {
+  e.preventDefault();
+  if (!firebaseReady) {
+    showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
+    return;
+  }
+  const submitButton = e.submitter;
+  if (submitButton) submitButton.disabled = true;
+  try {
+    if (isLogin) {
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-pass").value;
+      const credential = await firebaseAuth.signInWithEmailAndPassword(email, password);
+      await credential.user.reload();
+      if (!credential.user.emailVerified) {
+        try { await credential.user.sendEmailVerification(); }
+        catch (verificationError) { console.error('Falha ao reenviar verificação:', verificationError); }
+        await firebaseAuth.signOut();
+        showToast('Seu e-mail ainda não foi validado. Enviamos um novo link, se possível. Confira o spam.', 'warn');
+        return;
+      }
+      // O listener onAuthStateChanged carrega o perfil verificado.
+    } else {
+      const tag = normalizeTag(document.getElementById("signup-user").value);
+      const email = document.getElementById("signup-email").value.trim();
+      const password = document.getElementById("signup-pass").value;
+      if (!/^@[a-z0-9._]{3,24}$/.test(tag)) {
+        showToast('O @ deve ter de 3 a 24 caracteres: letras, números, ponto ou underline.', 'warn');
+        return;
+      }
+      if (password.length < 6) {
+        showToast('A senha precisa ter pelo menos 6 caracteres.', 'warn');
+        return;
+      }
+      isCreatingAccount = true;
+      const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
+      const uid = credential.user.uid;
+      const tagKey = tag.slice(1);
+      const usernameRef = firebaseDb.collection('usernames').doc(tagKey);
+      try {
+        await firebaseDb.runTransaction(async transaction => {
+          const existing = await transaction.get(usernameRef);
+          if (existing.exists) throw new Error('USERNAME_TAKEN');
+          transaction.set(usernameRef, { uid, username: tag, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        });
+      } catch (reservationError) {
+        await credential.user.delete();
+        throw reservationError;
+      }
+      currentUser = cloneDefaultUser({ username: tag, email });
+      await firebaseDb.collection('users').doc(uid).set({
+        ...userDocumentData(currentUser), uid,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+        lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+      // Não liberar o jogo antes da confirmação do endereço de e-mail.
+      await credential.user.sendEmailVerification();
+      await firebaseAuth.signOut();
+      isCreatingAccount = false;
+      toggleAuth(true);
+      const loginEmail = document.getElementById('login-email');
+      if (loginEmail) loginEmail.value = email;
+      showToast('Perfil criado! Enviamos um link de validação. Confirme seu e-mail antes de entrar.', 'success');
+    }
+  } catch (error) {
+    isCreatingAccount = false;
+    console.error('Erro de autenticação:', error);
+    if (error?.message === 'USERNAME_TAKEN') showToast('Esse @ já está em uso! Escolha outro.', 'warn');
+    else if (error?.code === 'auth/unauthorized-continue-uri') showToast('O domínio do aplicativo não está autorizado nas configurações do Firebase Authentication.', 'warn');
+    else if (error?.code === 'auth/invalid-continue-uri') showToast('O endereço de retorno da validação está inválido. Revise a configuração do Firebase.', 'warn');
+    else showToast(firebaseErrorMessage(error), 'warn');
+    playSound('wrong');
+  } finally {
+    if (submitButton) submitButton.disabled = false;
+  }
+}
+async function logout() {
+  if (confirm(`Deseja sair da conta ${currentUser?.username || ''}? Seu progresso ficará salvo!`)) {
+    try { await firebaseAuth.signOut(); location.reload(); }
+    catch (error) { showToast(firebaseErrorMessage(error), 'warn'); }
   }
 }
 
@@ -1134,47 +1296,49 @@ function updateAvatarPart(key, val) {
   setupAvatarStudio();
 }
 
-function saveProfileSettings() {
+async function saveProfileSettings() {
+  if (!currentUser || !firebaseAuth?.currentUser) return;
   const rawName = document.getElementById("edit-username").value;
-  const newPass = document.getElementById("edit-password").value.trim();
-
-  if (rawName.trim()) {
-    const newTag = normalizeTag(rawName);
-    const oldTag = currentUser.username;
-    const accounts = getAllAccounts();
-
-    if (newTag !== oldTag && accounts[newTag]) {
-      playSound('wrong');
-      showToast("Esse @ já existe! Escolha outro nome.", 'warn');
-      return;
-    }
-
-    if (newTag !== oldTag) {
-      delete accounts[oldTag];
+  const newPass = document.getElementById("edit-password").value;
+  const newTag = rawName.trim() ? normalizeTag(rawName) : currentUser.username;
+  const oldTag = currentUser.username;
+  try {
+    if (rawName.trim() && newTag !== oldTag) {
+      if (!/^@[a-z0-9._]{3,24}$/.test(newTag)) {
+        showToast('O @ deve ter de 3 a 24 caracteres: letras, números, ponto ou underline.', 'warn');
+        return;
+      }
+      const uid = firebaseAuth.currentUser.uid;
+      const newRef = firebaseDb.collection('usernames').doc(newTag.slice(1));
+      const oldRef = firebaseDb.collection('usernames').doc(oldTag.slice(1));
+      await firebaseDb.runTransaction(async transaction => {
+        const newSnap = await transaction.get(newRef);
+        if (newSnap.exists) throw new Error('USERNAME_TAKEN');
+        transaction.set(newRef, { uid, username: newTag, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        transaction.delete(oldRef);
+      });
       currentUser.username = newTag;
-      accounts[newTag] = currentUser;
-      saveAllAccounts(accounts);
-      localStorage.setItem(STORAGE_SESSION_KEY, newTag);
     }
-  }
-
-  if (newPass) {
-    if (newPass.length < 6) {
-      playSound('wrong');
-      showToast("A nova senha precisa ter pelo menos 6 dígitos!", 'warn');
-      return;
+    if (newPass) {
+      if (newPass.length < 6) {
+        showToast('A nova senha precisa ter pelo menos 6 caracteres.', 'warn');
+        return;
+      }
+      await firebaseAuth.currentUser.updatePassword(newPass);
     }
-    currentUser.password = newPass;
+    await saveCloudUser();
+    playSound('correct');
+    showToast('Perfil atualizado com sucesso!', 'success');
+    document.getElementById("edit-username").value = "";
+    document.getElementById("edit-password").value = "";
+    closeSettingsModal();
+  } catch (error) {
+    console.error(error);
+    if (error?.message === 'USERNAME_TAKEN') showToast('Esse @ já existe! Escolha outro nome.', 'warn');
+    else if (error?.code === 'auth/requires-recent-login') showToast('Entre novamente para alterar sua senha.', 'warn');
+    else showToast(firebaseErrorMessage(error), 'warn');
   }
-
-  saveUserData();
-  playSound('correct');
-  showToast("Perfil atualizado com sucesso!", 'success');
-  document.getElementById("edit-username").value = "";
-  document.getElementById("edit-password").value = "";
-  closeSettingsModal();
 }
-
 // --------------------------------------------------------------------------
 // 13. ROTEADOR DE TELAS DA SPA (4 ABAS)
 // --------------------------------------------------------------------------
