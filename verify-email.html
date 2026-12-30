@@ -4,28 +4,47 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
-  <title>Confirmar e-mail | Amelias Play</title>
+  <title>Conta | Amelias Play</title>
   <style>
-    :root{--purple:#4c4e80;--pink:#e1345e;--cream:#eee6db;--yellow:#fadaa3}
+    :root{--purple:#4c4e80;--pink:#e1345e;--cream:#eee6db;--yellow:#fadaa3;--ink:#262324}
     *{box-sizing:border-box}
-    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--purple);font-family:Arial,sans-serif;color:#262324}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--purple);font-family:Arial,sans-serif;color:var(--ink)}
     main{width:min(100%,440px);background:var(--cream);border-radius:28px;padding:32px 26px;text-align:center;box-shadow:0 16px 40px #26232433}
     .flower{font-size:42px;color:var(--yellow);margin-bottom:8px}
-    h1{font-size:25px;line-height:1.2;color:var(--purple);margin:8px 0 12px}
+    .brand{font-weight:900;letter-spacing:1px;color:var(--purple)}
+    h1{font-size:25px;line-height:1.2;color:var(--purple);margin:12px 0}
     p{font-size:15px;line-height:1.55;margin:0 0 22px}
     button,a.button{display:inline-block;border:0;border-radius:16px;background:var(--pink);color:white;font-weight:800;text-decoration:none;padding:15px 20px;width:100%;cursor:pointer;font-size:14px}
     button:disabled{opacity:.65;cursor:wait}
     .secondary{display:inline-block;margin-top:18px;color:var(--purple);font-weight:700;font-size:13px}
     #status{min-height:24px;font-size:13px;font-weight:700;margin-top:16px}
+    .field{display:block;text-align:left;margin:14px 0}
+    .field span{display:block;font-size:12px;font-weight:700;color:var(--purple);margin:0 0 6px}
+    input{width:100%;border:2px solid #d2c9bd;border-radius:12px;background:#fff;padding:13px;font-size:15px;color:var(--ink)}
+    .hidden{display:none!important}
   </style>
 </head>
 <body>
   <main>
     <div class="flower" aria-hidden="true">✿</div>
-    <div style="font-weight:900;letter-spacing:1px;color:var(--purple)">AMELIAS PLAY</div>
-    <h1 id="heading">Seu e-mail está quase verificado!</h1>
-    <p id="message">Para confirmar seu endereço, toque no botão abaixo. A confirmação só acontece quando você solicitar.</p>
-    <button id="confirm-button" type="button">CONFIRMAR MEU E-MAIL</button>
+    <div class="brand">AMELIAS PLAY</div>
+
+    <section id="verify-view">
+      <h1 id="verify-heading">Seu e-mail está quase verificado!</h1>
+      <p id="verify-message">Para confirmar seu endereço, toque no botão abaixo. A confirmação só acontece quando você solicitar.</p>
+      <button id="confirm-button" type="button">CONFIRMAR MEU E-MAIL</button>
+    </section>
+
+    <section id="reset-view" class="hidden">
+      <h1>Crie uma nova senha</h1>
+      <p>Escolha uma senha nova para acessar sua conta no Amelias Play.</p>
+      <form id="reset-form">
+        <label class="field"><span>Nova senha (mínimo 6 caracteres)</span><input id="new-password" type="password" minlength="6" autocomplete="new-password" required></label>
+        <label class="field"><span>Confirme a nova senha</span><input id="confirm-password" type="password" minlength="6" autocomplete="new-password" required></label>
+        <button id="reset-button" type="submit">SALVAR NOVA SENHA</button>
+      </form>
+    </section>
+
     <div id="status" role="status" aria-live="polite"></div>
     <a class="secondary" href="https://app.ameliasemtech.com.br/">Voltar ao Amelias Play</a>
   </main>
@@ -35,61 +54,91 @@
   <script src="js/firebase-config.js"></script>
   <script>
     (() => {
-      const button = document.getElementById('confirm-button');
-      const heading = document.getElementById('heading');
-      const message = document.getElementById('message');
-      const status = document.getElementById('status');
       const params = new URLSearchParams(window.location.search);
       const mode = params.get('mode');
       const oobCode = params.get('oobCode');
-      const apiKey = params.get('apiKey');
+      const verifyView = document.getElementById('verify-view');
+      const resetView = document.getElementById('reset-view');
+      const status = document.getElementById('status');
+      const confirmButton = document.getElementById('confirm-button');
 
-      function showError(text) {
-        heading.textContent = 'Não foi possível confirmar o e-mail';
-        message.textContent = text;
-        status.textContent = '';
-        button.disabled = true;
-        button.hidden = true;
+      function showError(message) {
+        verifyView.classList.add('hidden');
+        resetView.classList.add('hidden');
+        status.textContent = message;
       }
 
       if (!window.firebase || typeof firebaseConfig === 'undefined' || !firebaseConfig) {
-        showError('Não foi possível iniciar a confirmação. Tente novamente mais tarde.');
-        console.error('Firebase SDK/config indisponível na página de confirmação.');
-        return;
-      }
-      if (mode !== 'verifyEmail' || !oobCode) {
-        showError('Este link não contém um código de confirmação válido. Solicite um novo e-mail pelo Amelias Play.');
+        showError('Não foi possível iniciar a página segura. Tente novamente mais tarde.');
+        console.error('Firebase SDK/config indisponível na página de ação.');
         return;
       }
 
       try {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
       } catch (error) {
-        console.error('Falha ao inicializar Firebase na página de confirmação:', error);
-        showError('Não foi possível iniciar a confirmação. Tente novamente mais tarde.');
+        console.error('Falha ao inicializar Firebase:', error);
+        showError('Não foi possível iniciar a página segura. Tente novamente mais tarde.');
         return;
       }
 
-      button.addEventListener('click', async () => {
-        button.disabled = true;
-        status.textContent = 'Confirmando seu endereço...';
-        try {
-          await firebase.auth().applyActionCode(oobCode);
-          heading.textContent = 'E-mail confirmado!';
-          message.textContent = 'Prontinho! Seu endereço foi validado. Agora você já pode voltar ao Amelias Play e entrar com seu e-mail e senha.';
-          status.textContent = 'Confirmação concluída com sucesso.';
-          button.hidden = true;
-        } catch (error) {
-          console.error('Erro ao aplicar código de verificação:', error);
-          if (error && error.code === 'auth/expired-action-code') {
-            showError('Este link expirou. Solicite um novo e-mail de verificação no Amelias Play.');
-          } else if (error && error.code === 'auth/invalid-action-code') {
-            showError('Este link já foi utilizado ou não é válido. Se o e-mail já estiver confirmado, tente entrar no Amelias Play.');
-          } else {
-            showError('Ocorreu um erro ao confirmar. Solicite um novo e-mail e tente novamente.');
+      const auth = firebase.auth();
+      if (!oobCode || !['verifyEmail', 'resetPassword'].includes(mode)) {
+        showError('Este link não contém uma solicitação válida. Volte ao Amelias Play e solicite um novo e-mail.');
+        return;
+      }
+
+      if (mode === 'verifyEmail') {
+        confirmButton.addEventListener('click', async () => {
+          confirmButton.disabled = true;
+          status.textContent = 'Confirmando seu endereço...';
+          try {
+            await auth.applyActionCode(oobCode);
+            document.getElementById('verify-heading').textContent = 'E-mail confirmado!';
+            document.getElementById('verify-message').textContent = 'Prontinho! Seu endereço foi validado. Agora você já pode voltar ao Amelias Play e entrar com seu e-mail e senha.';
+            status.textContent = 'Confirmação concluída com sucesso.';
+            confirmButton.hidden = true;
+          } catch (error) {
+            console.error('Erro ao aplicar código de verificação:', error);
+            if (error.code === 'auth/expired-action-code') showError('Este link expirou. Solicite um novo e-mail de verificação no Amelias Play.');
+            else if (error.code === 'auth/invalid-action-code') showError('Este link já foi utilizado ou não é válido. Se o e-mail já estiver confirmado, tente entrar no Amelias Play.');
+            else showError('Ocorreu um erro ao confirmar. Solicite um novo e-mail e tente novamente.');
           }
-        }
-      });
+        });
+      }
+
+      if (mode === 'resetPassword') {
+        verifyView.classList.add('hidden');
+        resetView.classList.remove('hidden');
+        auth.verifyPasswordResetCode(oobCode).then(email => {
+          status.textContent = `Redefinindo a senha de ${email}.`;
+        }).catch(error => {
+          console.error('Link de redefinição inválido:', error);
+          showError(error.code === 'auth/expired-action-code' ? 'Este link de redefinição expirou. Solicite outro pelo Amelias Play.' : 'Este link já foi utilizado ou não é válido. Solicite uma nova redefinição de senha.');
+        });
+
+        document.getElementById('reset-form').addEventListener('submit', async event => {
+          event.preventDefault();
+          const password = document.getElementById('new-password').value;
+          const confirmation = document.getElementById('confirm-password').value;
+          const button = document.getElementById('reset-button');
+          if (password.length < 6) { status.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; return; }
+          if (password !== confirmation) { status.textContent = 'As senhas não coincidem. Confira e tente novamente.'; return; }
+          button.disabled = true;
+          status.textContent = 'Salvando sua nova senha...';
+          try {
+            await auth.confirmPasswordReset(oobCode, password);
+            resetView.innerHTML = '<h1>Senha atualizada!</h1><p>Sua nova senha foi salva. Agora você já pode entrar no Amelias Play.</p>';
+            status.textContent = 'Tudo certo!';
+          } catch (error) {
+            console.error('Erro ao redefinir senha:', error);
+            status.textContent = error.code === 'auth/expired-action-code' || error.code === 'auth/invalid-action-code'
+              ? 'Este link expirou ou já foi utilizado. Solicite uma nova redefinição.'
+              : 'Não foi possível salvar a senha. Tente novamente.';
+            button.disabled = false;
+          }
+        });
+      }
     })();
   </script>
 </body>
