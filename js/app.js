@@ -55,6 +55,23 @@ function initializeAmeliasFirebase() {
     return false;
   }
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+
+  // App Check: valida as solicitações do aplicativo usando reCAPTCHA Enterprise.
+  // O enforcement permanece desativado no Firebase até concluirmos os testes.
+  try {
+    if (!firebase.appCheck) {
+      throw new Error('SDK Firebase App Check não foi carregado.');
+    }
+    const appCheck = firebase.appCheck();
+    appCheck.activate(
+      new firebase.appCheck.ReCaptchaEnterpriseProvider('6LcWg1QuAAAAAFCOHFHP6zd-BnanOuqJ1Iqk1VCs'),
+      true
+    );
+  } catch (error) {
+    console.error('Não foi possível inicializar o Firebase App Check:', error);
+    // Sem enforcement, a aplicação continua inicializando para permitir diagnóstico.
+  }
+
   firebaseAuth = firebase.auth();
   firebaseDb = firebase.firestore();
   firebaseReady = true;
