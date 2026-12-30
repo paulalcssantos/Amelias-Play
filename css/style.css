@@ -1142,3 +1142,34 @@ html, body {
   .status-pill { gap: 0.2rem; padding: 0.22rem 0.35rem; font-size: 0.62rem; }
   .status-pill .text-\[9px\] { font-size: 7px; }
 }
+
+
+/* --------------------------------------------------------------------------
+   14. ACESSIBILIDADE MOBILE — TIPOGRAFIA
+   Ajustes limitados a telas menores; preserva a escala do desktop.
+   -------------------------------------------------------------------------- */
+@media (max-width: 767px) {
+  /* Classes utilitárias usadas no HTML e em conteúdo criado pelo JavaScript. */
+  .text-xs { font-size: 0.875rem !important; line-height: 1.4 !important; }
+  .text-\[11px\],
+  .text-\[10px\] { font-size: 0.8125rem !important; line-height: 1.4 !important; }
+  .text-\[9px\],
+  .text-\[8px\] { font-size: 0.75rem !important; line-height: 1.35 !important; }
+
+  /* Componentes próprios que tinham textos abaixo de 13px. */
+  .status-pill { font-size: 0.8125rem; }
+  .nav-tab span { font-size: 0.75rem; line-height: 1.25; }
+  .challenge-goal-box,
+  .challenge-status { font-size: 0.875rem; line-height: 1.4; }
+  .code-chip { font-size: 0.8125rem; line-height: 1.35; }
+  .wardrobe-tab,
+  .wardrobe-item-btn { font-size: 0.8125rem; line-height: 1.35; }
+  .swatch-item span { font-size: 0.75rem; line-height: 1.25; }
+  .about-stat-item span { font-size: 0.75rem; line-height: 1.35; }
+}
+
+@media (max-width: 360px) {
+  /* Evita que a regra antiga reduza ainda mais os rótulos em telas estreitas. */
+  .status-pill { font-size: 0.75rem; }
+  .status-pill .text-\[9px\] { font-size: 0.75rem !important; }
+}
