@@ -31,6 +31,7 @@ const defaultUserTemplate = {
   hearts: 5,
   streak: 1,
   lastDaily: null,
+  tutorialCompleted: true,
   completedLevels: {},
   badges: [
     { id: "b_start", name: "Primeiro Toque", icon: "fa-seedling", desc: "Começou sua jornada no Amelias Play!" }
@@ -436,6 +437,11 @@ function enterApp() {
   setupAvatarStudio();
   loadDailyHeroine();
   switchView('home');
+  if (currentUser?.tutorialCompleted === false) {
+    window.setTimeout(() => {
+      if (currentUser?.tutorialCompleted === false) openTutorial();
+    }, 350);
+  }
   if (typeof confetti === 'function') {
     confetti({ particleCount: 45, spread: 60, origin: { y: 0.7 } });
   }
@@ -557,7 +563,7 @@ async function completeGoogleProfile() {
       });
     });
 
-    currentUser = cloneDefaultUser({ username: tag, email: authUser.email });
+    currentUser = cloneDefaultUser({ username: tag, email: authUser.email, tutorialCompleted: false });
     await firebaseDb.collection('users').doc(uid).set({
       ...userDocumentData(currentUser),
       uid,
@@ -676,7 +682,7 @@ async function handleAuth(e, isLogin) {
         await credential.user.delete();
         throw reservationError;
       }
-      currentUser = cloneDefaultUser({ username: tag, email });
+      currentUser = cloneDefaultUser({ username: tag, email, tutorialCompleted: false });
       await firebaseDb.collection('users').doc(uid).set({
         ...userDocumentData(currentUser), uid,
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -1556,7 +1562,152 @@ async function saveProfileSettings() {
   }
 }
 // --------------------------------------------------------------------------
-// 13. ROTEADOR DE TELAS DA SPA (4 ABAS)
+// 13. TUTORIAL DE BOAS-VINDAS / COMO JOGAR
+// --------------------------------------------------------------------------
+const tutorialSlides = [
+  {
+    eyebrow: 'BEM-VINDA AO SEU CANTINHO TECH',
+    title: 'Sua aventura começa aqui!',
+    description: 'No Amelias Play, você aprende tecnologia explorando, criando e experimentando no seu ritmo.',
+    icon: 'fa-sun',
+    visual: 'welcome',
+    label: 'BORA EXPLORAR?'
+  },
+  {
+    eyebrow: 'CINCO MUNDOS PARA DESCOBRIR',
+    title: 'Escolha por onde começar',
+    description: 'Explore Design, Inteligência Artificial, Dados, Segurança e Programação. Cada mundo tem desafios e descobertas diferentes.',
+    icon: 'fa-earth-americas',
+    visual: 'worlds',
+    label: '5 MUNDOS • 100 FASES'
+  },
+  {
+    eyebrow: 'APRENDA NA PRÁTICA',
+    title: 'Uma fase de cada vez',
+    description: 'Cada mundo tem 20 fases com explicações, atividades e desafios interativos. Avance no seu ritmo e experimente as atividades.',
+    icon: 'fa-gamepad',
+    visual: 'practice',
+    label: 'APRENDER • TESTAR • CRIAR'
+  },
+  {
+    eyebrow: 'CADA CONQUISTA CONTA',
+    title: 'Colecione Girassóis e acompanhe seu progresso',
+    description: 'Ao participar das atividades, você pode ganhar Girassóis, conquistar medalhas e acompanhar seu avanço pelas jornadas.',
+    icon: 'fa-trophy',
+    visual: 'progress',
+    label: 'SEU ESFORÇO EM MOVIMENTO'
+  },
+  {
+    eyebrow: 'LEVE O AMELIAS PLAY COM VOCÊ',
+    title: 'Adicione à tela inicial',
+    description: 'No iPhone: abra este app no Safari, toque em Compartilhar e escolha “Adicionar à Tela de Início”. No Android: no Chrome, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”.',
+    icon: 'fa-mobile-screen-button',
+    visual: 'install',
+    label: 'UM TOQUE PARA VOLTAR'
+  },
+  {
+    eyebrow: 'PRONTA PARA COMEÇAR?',
+    title: 'O próximo passo é seu!',
+    description: 'Volte a este guia sempre que quiser pelo ícone “Como jogar?” no topo do app. Divirta-se explorando e criando!',
+    icon: 'fa-rocket',
+    visual: 'ready',
+    label: 'VAMOS NESSA!'
+  }
+];
+
+let currentTutorialSlide = 0;
+
+function renderTutorialSlide() {
+  const slide = tutorialSlides[currentTutorialSlide];
+  if (!slide) return;
+
+  const content = document.getElementById('tutorial-slide-content');
+  const counter = document.getElementById('tutorial-counter');
+  const progress = document.getElementById('tutorial-progress-fill');
+  const dots = document.querySelectorAll('#tutorial-dots .tutorial-dot');
+  const backButton = document.getElementById('tutorial-back-button');
+  const nextButton = document.getElementById('tutorial-next-button');
+  const skipButton = document.getElementById('tutorial-skip-button');
+
+  if (content) {
+    content.innerHTML = `
+      <div class="tutorial-illustration tutorial-illustration-${slide.visual}">
+        ${slide.visual === 'welcome'
+          ? '<div class="tutorial-sun"><i class="fa-solid fa-sun"></i></div>'
+          : `<div class="tutorial-art-icon"><i class="fa-solid ${slide.icon}"></i></div>`}
+        <span class="tutorial-art-label">${slide.label}</span>
+        ${slide.visual === 'worlds' ? `
+          <div class="tutorial-world-icons" aria-hidden="true">
+            <span><i class="fa-solid fa-palette"></i></span>
+            <span><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+            <span><i class="fa-solid fa-chart-column"></i></span>
+            <span><i class="fa-solid fa-shield-halved"></i></span>
+            <span><i class="fa-solid fa-code"></i></span>
+          </div>` : ''}
+        ${slide.visual === 'progress' ? `
+          <div class="tutorial-mini-progress"><span></span></div>
+          <div class="tutorial-mini-badges"><i class="fa-solid fa-sun"></i><i class="fa-solid fa-medal"></i><i class="fa-solid fa-star"></i></div>` : ''}
+        ${slide.visual === 'install' ? `
+          <div class="tutorial-phone-hint"><i class="fa-solid fa-arrow-up-from-bracket"></i><i class="fa-solid fa-ellipsis-vertical"></i></div>` : ''}
+      </div>
+      <p class="tutorial-eyebrow">${slide.eyebrow}</p>
+      <h2 id="tutorial-title" class="tutorial-title">${slide.title}</h2>
+      <p id="tutorial-description" class="tutorial-description">${slide.description}</p>
+    `;
+  }
+
+  if (counter) counter.textContent = `${currentTutorialSlide + 1} de ${tutorialSlides.length}`;
+  if (progress) progress.style.width = `${((currentTutorialSlide + 1) / tutorialSlides.length) * 100}%`;
+  dots.forEach((dot, index) => dot.classList.toggle('active', index === currentTutorialSlide));
+  if (backButton) backButton.disabled = currentTutorialSlide === 0;
+  if (nextButton) {
+    nextButton.innerHTML = currentTutorialSlide === tutorialSlides.length - 1
+      ? 'Começar a explorar <i class="fa-solid fa-sparkles"></i>'
+      : 'Continuar <i class="fa-solid fa-arrow-right"></i>';
+  }
+  if (skipButton) skipButton.classList.toggle('hidden', currentTutorialSlide === tutorialSlides.length - 1);
+}
+
+function openTutorial() {
+  currentTutorialSlide = 0;
+  renderTutorialSlide();
+  document.getElementById('tutorial-modal')?.classList.remove('hidden');
+}
+
+function previousTutorialSlide() {
+  if (currentTutorialSlide <= 0) return;
+  currentTutorialSlide -= 1;
+  renderTutorialSlide();
+}
+
+function nextTutorialSlide() {
+  if (currentTutorialSlide >= tutorialSlides.length - 1) {
+    finishTutorial();
+    return;
+  }
+  currentTutorialSlide += 1;
+  renderTutorialSlide();
+}
+
+function skipTutorial() {
+  finishTutorial();
+}
+
+function finishTutorial() {
+  document.getElementById('tutorial-modal')?.classList.add('hidden');
+  if (currentUser && currentUser.tutorialCompleted === false) {
+    currentUser.tutorialCompleted = true;
+    saveCloudUser();
+  }
+}
+
+window.openTutorial = openTutorial;
+window.previousTutorialSlide = previousTutorialSlide;
+window.nextTutorialSlide = nextTutorialSlide;
+window.skipTutorial = skipTutorial;
+
+// --------------------------------------------------------------------------
+// 14. ROTEADOR DE TELAS DA SPA (4 ABAS)
 // --------------------------------------------------------------------------
 function switchView(viewName) {
   const topBar = document.getElementById("app-top-bar");
