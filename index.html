@@ -77,6 +77,17 @@
           </button>
         </div>
 
+        <!-- Acesso principal com Google -->
+        <button type="button" id="google-signin-button" onclick="signInWithGoogle()"
+                class="w-full mb-4 py-3 rounded-xl bg-white border-2 border-gray-200 text-gray-800 font-heading font-bold text-xs flex items-center justify-center gap-2 shadow-sm hover:bg-gray-50">
+          <i class="fa-brands fa-google text-base"></i>
+          Continuar com Google
+        </button>
+        <div class="flex items-center gap-3 mb-4 text-[9px] font-bold text-gray-400 uppercase">
+          <span class="h-px bg-gray-300 flex-1"></span> ou use seu e-mail
+          <span class="h-px bg-gray-300 flex-1"></span>
+        </div>
+
         <!-- Login -->
         <form id="login-form" onsubmit="handleAuth(event, true)" class="space-y-4">
           <div>
@@ -129,6 +140,21 @@
             <i class="fa-solid fa-rocket"></i> Criar Perfil e Jogar
           </button>
         </form>
+      </div>
+
+      <!-- Perfil inicial para novas usuárias do Google -->
+      <div id="google-profile-modal" class="hidden fixed inset-0 z-[120] bg-black/60 flex items-center justify-center p-5">
+        <div class="w-full max-w-sm rounded-3xl p-6 shadow-2xl" style="background-color: var(--bege);">
+          <h2 class="font-heading font-black text-lg text-[#4c4e80] mb-2">Vamos criar seu perfil!</h2>
+          <p class="text-xs text-gray-600 mb-4">Escolha seu @ de jogadora para começar sua jornada no Amelias Play.</p>
+          <label for="google-signup-user" class="text-[10px] font-heading uppercase text-gray-500 font-bold block mb-1">Seu @ de jogadora</label>
+          <input id="google-signup-user" type="text" maxlength="25" placeholder="seu.apelido"
+                 class="w-full bg-white rounded-xl px-3 py-3 border-2 border-gray-300 outline-none text-sm font-bold text-gray-800">
+          <div class="flex gap-2 mt-4">
+            <button type="button" onclick="cancelGoogleProfile()" class="flex-1 py-3 rounded-xl border border-gray-300 text-gray-600 text-xs font-bold">Cancelar</button>
+            <button type="button" id="google-create-profile-button" onclick="completeGoogleProfile()" class="flex-1 py-3 rounded-xl bg-[#e1345e] text-white text-xs font-bold">Criar perfil</button>
+          </div>
+        </div>
       </div>
     </div>
 
