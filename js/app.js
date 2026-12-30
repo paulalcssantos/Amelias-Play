@@ -49,8 +49,8 @@ let isCreatingAccount = false;
 let cloudSaveQueue = Promise.resolve();
 
 function initializeAmeliasFirebase() {
-  if (!window.firebase || !window.firebaseConfig) {
-    console.error('Firebase SDK ou firebaseConfig não carregado.');
+  if (!window.firebase || typeof firebaseConfig === 'undefined' || !firebaseConfig) {
+    console.error('Firebase SDK ou firebaseConfig não carregado.', { firebaseSdk: !!window.firebase, configGlobal: typeof firebaseConfig });
     return false;
   }
   if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
@@ -227,6 +227,14 @@ function playSound(type) {
 // --------------------------------------------------------------------------
 window.addEventListener("DOMContentLoaded", () => {
   setupModalBackdropClosing();
+
+  // Liga os controles de senha diretamente, sem depender de onclick inline.
+  document.querySelectorAll('[data-password-toggle]').forEach(button => {
+    button.addEventListener('click', () => {
+      togglePasswordVisibility(button.dataset.passwordToggle, button);
+    });
+  });
+
   if (!initializeAmeliasFirebase()) {
     document.getElementById("auth-screen")?.classList.remove("hidden");
     showToast('Não foi possível iniciar a conexão segura.', 'warn');
@@ -372,9 +380,13 @@ function togglePasswordVisibility(inputId, button) {
   const showing = input.type === 'password';
   input.type = showing ? 'text' : 'password';
   button?.setAttribute('aria-label', showing ? 'Ocultar senha' : 'Mostrar senha');
+  button?.setAttribute('aria-pressed', showing ? 'true' : 'false');
   const icon = button?.querySelector('i');
   if (icon) icon.className = showing ? 'fa-solid fa-eye-slash' : 'fa-solid fa-eye';
 }
+
+// Mantém a função acessível aos controles HTML e a integrações externas.
+window.togglePasswordVisibility = togglePasswordVisibility;
 
 async function sendPasswordReset() {
   if (!firebaseReady) return showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
