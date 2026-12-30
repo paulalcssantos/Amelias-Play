@@ -246,8 +246,8 @@ window.addEventListener("DOMContentLoaded", () => {
       document.getElementById("auth-screen")?.classList.remove("hidden");
       return;
     }
-    // Durante o cadastro, handleAuth envia a verificação e encerra a sessão.
-    if (isCreatingAccount) return;
+    // Os fluxos de cadastro tradicional e Google são controlados pelas próprias funções.
+    if (isCreatingAccount || isGoogleAuthFlow) return;
     try {
       await authUser.reload();
       if (!firebaseAuth.currentUser?.emailVerified) {
@@ -387,6 +387,124 @@ function togglePasswordVisibility(inputId, button) {
 
 // Mantém a função acessível aos controles HTML e a integrações externas.
 window.togglePasswordVisibility = togglePasswordVisibility;
+
+async function signInWithGoogle() {
+  if (!firebaseReady) {
+    showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
+    return;
+  }
+  const button = document.getElementById('google-signin-button');
+  if (button) button.disabled = true;
+  isGoogleAuthFlow = true;
+
+  try {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const result = await firebaseAuth.signInWithPopup(provider);
+    const authUser = result.user;
+    await authUser.reload();
+
+    const profileRef = firebaseDb.collection('users').doc(authUser.uid);
+    const profileSnap = await profileRef.get();
+
+    if (profileSnap.exists) {
+      currentUser = hydrateUser({ ...profileSnap.data(), email: authUser.email });
+      await profileRef.set({
+        lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+      isGoogleAuthFlow = false;
+      enterApp();
+      return;
+    }
+
+    // Primeira entrada com Google: pedir o @ antes de criar o perfil.
+    const modal = document.getElementById('google-profile-modal');
+    const input = document.getElementById('google-signup-user');
+    if (input) input.value = '';
+    if (modal) modal.classList.remove('hidden');
+    input?.focus();
+  } catch (error) {
+    isGoogleAuthFlow = false;
+    console.error('Erro no login com Google:', error);
+    if (error?.code === 'auth/account-exists-with-different-credential') {
+      showToast('Este e-mail já tem uma conta com senha. Entre com e-mail e senha primeiro.', 'warn');
+    } else if (error?.code === 'auth/popup-blocked') {
+      showToast('O navegador bloqueou a janela do Google. Permita pop-ups e tente novamente.', 'warn');
+    } else if (error?.code === 'auth/popup-closed-by-user') {
+      showToast('A entrada com Google foi cancelada.', 'info');
+    } else {
+      showToast(firebaseErrorMessage(error), 'warn');
+    }
+    try { if (firebaseAuth.currentUser) await firebaseAuth.signOut(); } catch (_) {}
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function completeGoogleProfile() {
+  if (!firebaseReady || !firebaseAuth.currentUser) {
+    isGoogleAuthFlow = false;
+    document.getElementById('google-profile-modal')?.classList.add('hidden');
+    showToast('Sua sessão do Google expirou. Tente entrar novamente.', 'warn');
+    return;
+  }
+
+  const button = document.getElementById('google-create-profile-button');
+  const tag = normalizeTag(document.getElementById('google-signup-user')?.value);
+  if (!/^@[a-z0-9._]{3,24}$/.test(tag)) {
+    showToast('O @ deve ter de 3 a 24 caracteres: letras, números, ponto ou underline.', 'warn');
+    return;
+  }
+
+  if (button) button.disabled = true;
+  try {
+    const authUser = firebaseAuth.currentUser;
+    const uid = authUser.uid;
+    const usernameRef = firebaseDb.collection('usernames').doc(tag.slice(1));
+    await firebaseDb.runTransaction(async transaction => {
+      const existing = await transaction.get(usernameRef);
+      if (existing.exists) throw new Error('USERNAME_TAKEN');
+      transaction.set(usernameRef, {
+        uid,
+        username: tag,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp()
+      });
+    });
+
+    currentUser = cloneDefaultUser({ username: tag, email: authUser.email });
+    await firebaseDb.collection('users').doc(uid).set({
+      ...userDocumentData(currentUser),
+      uid,
+      authProvider: 'google.com',
+      createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      lastLoginAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+
+    document.getElementById('google-profile-modal')?.classList.add('hidden');
+    isGoogleAuthFlow = false;
+    enterApp();
+    showToast('Perfil criado! Boas-vindas ao Amelias Play!', 'success');
+  } catch (error) {
+    console.error('Erro ao criar perfil Google:', error);
+    if (error?.message === 'USERNAME_TAKEN') {
+      showToast('Esse @ já está em uso! Escolha outro.', 'warn');
+    } else {
+      showToast(firebaseErrorMessage(error), 'warn');
+    }
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+
+async function cancelGoogleProfile() {
+  document.getElementById('google-profile-modal')?.classList.add('hidden');
+  isGoogleAuthFlow = false;
+  try {
+    await firebaseAuth.signOut();
+  } catch (error) {
+    console.error('Erro ao cancelar cadastro Google:', error);
+  }
+}
 
 async function sendPasswordReset() {
   if (!firebaseReady) return showToast('A conexão com o Firebase ainda não está pronta.', 'warn');
@@ -1376,3 +1494,7 @@ function switchView(viewName) {
     renderBadges();
   }
 }
+// Ações de autenticação Google utilizadas pela interface.
+window.signInWithGoogle = signInWithGoogle;
+window.completeGoogleProfile = completeGoogleProfile;
+window.cancelGoogleProfile = cancelGoogleProfile;
