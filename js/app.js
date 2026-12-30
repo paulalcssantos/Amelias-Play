@@ -192,13 +192,23 @@ function showToast(message, tone = 'info') {
 const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
 let audioCtx = null;
 
+function removeAudioUnlockListeners() {
+  window.removeEventListener('pointerdown', unlockGameAudio, true);
+  window.removeEventListener('touchend', unlockGameAudio, true);
+  window.removeEventListener('keydown', unlockGameAudio, true);
+}
+
 function initializeAudioContext() {
   if (!AudioCtxClass) return null;
   if (!audioCtx || audioCtx.state === 'closed') {
     audioCtx = new AudioCtxClass();
   }
   if (audioCtx.state === 'suspended') {
-    audioCtx.resume().catch(error => {
+    audioCtx.resume().then(() => {
+      if (audioCtx && audioCtx.state === 'running') {
+        removeAudioUnlockListeners();
+      }
+    }).catch(error => {
       console.warn('Não foi possível liberar o áudio:', error);
     });
   }
@@ -206,19 +216,50 @@ function initializeAudioContext() {
 }
 
 // Navegadores mobile exigem uma interação explícita antes de liberar o áudio.
-// O primeiro toque/clique/tecla prepara o contexto antes dos efeitos do jogo.
+// Mantém os eventos ativos até o navegador confirmar que o áudio está liberado.
 function unlockGameAudio() {
   const context = initializeAudioContext();
-  if (context && context.state === 'running') {
-    window.removeEventListener('pointerdown', unlockGameAudio, true);
-    window.removeEventListener('touchend', unlockGameAudio, true);
-    window.removeEventListener('keydown', unlockGameAudio, true);
+  if (!context) return;
+
+  if (context.state === 'running') {
+    removeAudioUnlockListeners();
+    return;
+  }
+
+  if (context.state === 'suspended') {
+    context.resume().then(() => {
+      if (context.state === 'running') {
+        removeAudioUnlockListeners();
+      }
+    }).catch(error => {
+      console.warn('Não foi possível liberar o áudio:', error);
+    });
   }
 }
 
-window.addEventListener('pointerdown', unlockGameAudio, { once: true, capture: true });
-window.addEventListener('touchend', unlockGameAudio, { once: true, capture: true });
-window.addEventListener('keydown', unlockGameAudio, { once: true, capture: true });
+window.addEventListener('pointerdown', unlockGameAudio, { capture: true });
+window.addEventListener('touchend', unlockGameAudio, { capture: true });
+window.addEventListener('keydown', unlockGameAudio, { capture: true });
+
+// O Safari pode suspender o áudio quando o app vai para segundo plano.
+// Ao voltar, tentamos reativá-lo; se exigir gesto, os eventos acima continuam disponíveis.
+function resumeGameAudioAfterReturn() {
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().then(() => {
+      if (audioCtx && audioCtx.state === 'running') {
+        removeAudioUnlockListeners();
+      }
+    }).catch(error => {
+      console.warn('O áudio será retomado após uma interação:', error);
+    });
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') resumeGameAudioAfterReturn();
+});
+window.addEventListener('pageshow', resumeGameAudioAfterReturn);
+window.addEventListener('focus', resumeGameAudioAfterReturn);
 
 function playSound(type) {
   const context = initializeAudioContext();
