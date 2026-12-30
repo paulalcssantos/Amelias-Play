@@ -199,6 +199,9 @@
           <button type="button" onclick="openAboutModal()" class="icon-action-btn" aria-label="Sobre o Amelias em Tech" title="Sobre o projeto">
             <i class="fa-solid fa-circle-info"></i>
           </button>
+          <button type="button" onclick="openTutorial()" class="icon-action-btn" aria-label="Como jogar?" title="Como jogar?">
+            <i class="fa-solid fa-book-open"></i>
+          </button>
           <button type="button" onclick="openSettingsModal()" class="icon-action-btn" aria-label="Configurações da conta" title="Configurações">
             <i class="fa-solid fa-gear"></i>
           </button>
@@ -538,6 +541,43 @@
         </div>
       </section>
 
+    </div>
+
+    <!-- ==================== TUTORIAL DE BOAS-VINDAS / COMO JOGAR ==================== -->
+    <div id="tutorial-modal" class="modal-backdrop hidden tutorial-backdrop" role="dialog" aria-modal="true" aria-labelledby="tutorial-title">
+      <div class="modal-sheet tutorial-sheet">
+        <div class="tutorial-topline">
+          <span class="tutorial-brand"><i class="fa-solid fa-sun"></i> AMELIAS PLAY</span>
+          <button type="button" onclick="skipTutorial()" class="tutorial-skip" id="tutorial-skip-button">Pular tutorial</button>
+        </div>
+
+        <div class="tutorial-progress" aria-label="Progresso do tutorial">
+          <div class="tutorial-progress-track"><div id="tutorial-progress-fill" class="tutorial-progress-fill"></div></div>
+          <span id="tutorial-counter" class="tutorial-counter">1 de 6</span>
+        </div>
+
+        <div class="tutorial-slide" id="tutorial-slide-content" aria-live="polite">
+          <div class="tutorial-illustration tutorial-illustration-welcome">
+            <div class="tutorial-sun"><i class="fa-solid fa-sun"></i></div>
+            <span class="tutorial-spark tutorial-spark-one"><i class="fa-solid fa-star"></i></span>
+            <span class="tutorial-spark tutorial-spark-two"><i class="fa-solid fa-heart"></i></span>
+            <span class="tutorial-welcome-word">BORA EXPLORAR?</span>
+          </div>
+          <p class="tutorial-eyebrow">BEM-VINDA AO SEU CANTINHO TECH</p>
+          <h2 id="tutorial-title" class="tutorial-title">Sua aventura começa aqui!</h2>
+          <p id="tutorial-description" class="tutorial-description">No Amelias Play, você aprende tecnologia explorando, criando e experimentando no seu ritmo.</p>
+        </div>
+
+        <div class="tutorial-dots" id="tutorial-dots" aria-label="Etapas do tutorial">
+          <span class="tutorial-dot active"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span>
+          <span class="tutorial-dot"></span><span class="tutorial-dot"></span><span class="tutorial-dot"></span>
+        </div>
+
+        <div class="tutorial-actions">
+          <button type="button" id="tutorial-back-button" class="tutorial-back" onclick="previousTutorialSlide()" disabled>Voltar</button>
+          <button type="button" id="tutorial-next-button" class="btn-3d btn-3d-rosa tutorial-next" onclick="nextTutorialSlide()">Vamos lá <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
     </div>
 
     <!-- ==================== 4. MODAL PEDAGÓGICO (PÍLULA ➡️ DESAFIO) ==================== -->
