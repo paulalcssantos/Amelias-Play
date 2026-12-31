@@ -1217,7 +1217,8 @@ html, body {
   letter-spacing: 0.08em;
 }
 
-.tutorial-brand i { color: var(--rosa); margin-right: 0.25rem; }
+.tutorial-brand { display: inline-flex; align-items: center; gap: 0.4rem; }
+.tutorial-brand img { width: 25px; height: 25px; object-fit: contain; display: block; }
 
 .tutorial-skip {
   border: 0;
