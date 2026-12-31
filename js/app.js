@@ -12,6 +12,7 @@
 const STORAGE_ACCOUNTS_KEY = "amelia_accounts_v6";
 const STORAGE_SESSION_KEY = "amelia_session_v6";
 const STORAGE_LEGACY_KEY = "amelia_play_v6";
+const STORAGE_TUTORIAL_KEY = "amelias_play_intro_completed_v1";
 
 const defaultUserTemplate = {
   username: "@aluna",
@@ -121,6 +122,10 @@ function firebaseErrorMessage(error) {
     'permission-denied': 'O banco ainda não está liberado pelas regras de segurança.'
   };
   return messages[code] || 'Não foi possível concluir. Tente novamente.';
+}
+
+function hasCompletedIntroTutorial() {
+  return localStorage.getItem(STORAGE_TUTORIAL_KEY) === "true";
 }
 
 function cloneDefaultUser(overrides = {}) {
@@ -315,6 +320,9 @@ function playSound(type) {
 window.addEventListener("DOMContentLoaded", () => {
   setupModalBackdropClosing();
 
+  // A apresentação inicial acontece antes da autenticação, uma vez por navegador.
+  if (!hasCompletedIntroTutorial()) openTutorial();
+
   // Liga os controles de senha diretamente, sem depender de onclick inline.
   document.querySelectorAll('[data-password-toggle]').forEach(button => {
     button.addEventListener('click', () => {
@@ -437,7 +445,12 @@ function enterApp() {
   setupAvatarStudio();
   loadDailyHeroine();
   switchView('home');
-  if (currentUser?.tutorialCompleted === false) {
+  // A conclusão feita antes do login é sincronizada com a conta assim que ela entra.
+  if (currentUser && hasCompletedIntroTutorial() && currentUser.tutorialCompleted === false) {
+    currentUser.tutorialCompleted = true;
+    saveCloudUser();
+  } else if (currentUser?.tutorialCompleted === false && document.getElementById('tutorial-modal')?.classList.contains('hidden')) {
+    // Contas antigas ainda não apresentadas recebem o tutorial após a autenticação.
     window.setTimeout(() => {
       if (currentUser?.tutorialCompleted === false) openTutorial();
     }, 350);
@@ -563,7 +576,7 @@ async function completeGoogleProfile() {
       });
     });
 
-    currentUser = cloneDefaultUser({ username: tag, email: authUser.email, tutorialCompleted: false });
+    currentUser = cloneDefaultUser({ username: tag, email: authUser.email, tutorialCompleted: hasCompletedIntroTutorial() });
     await firebaseDb.collection('users').doc(uid).set({
       ...userDocumentData(currentUser),
       uid,
@@ -682,7 +695,7 @@ async function handleAuth(e, isLogin) {
         await credential.user.delete();
         throw reservationError;
       }
-      currentUser = cloneDefaultUser({ username: tag, email, tutorialCompleted: false });
+      currentUser = cloneDefaultUser({ username: tag, email, tutorialCompleted: hasCompletedIntroTutorial() });
       await firebaseDb.collection('users').doc(uid).set({
         ...userDocumentData(currentUser), uid,
         createdAt: firebase.firestore.FieldValue.serverTimestamp(),
@@ -1695,7 +1708,9 @@ function skipTutorial() {
 
 function finishTutorial() {
   document.getElementById('tutorial-modal')?.classList.add('hidden');
-  if (currentUser && currentUser.tutorialCompleted === false) {
+  // Pular ou concluir registra a apresentação neste navegador, inclusive antes do login.
+  localStorage.setItem(STORAGE_TUTORIAL_KEY, 'true');
+  if (currentUser && currentUser.tutorialCompleted !== true) {
     currentUser.tutorialCompleted = true;
     saveCloudUser();
   }
