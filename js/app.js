@@ -1646,7 +1646,7 @@ function renderTutorialSlide() {
     content.innerHTML = `
       <div class="tutorial-illustration tutorial-illustration-${slide.visual}">
         ${slide.visual === 'welcome'
-          ? '<div class="tutorial-sun"><i class="fa-solid fa-sun"></i></div>'
+          ? '<div class="tutorial-sun"><i class="fa-solid fa-sun"></i></div><img src="assets/img/logo.png" alt="Logo Amelias em Tech" class="tutorial-welcome-logo">'
           : `<div class="tutorial-art-icon"><i class="fa-solid ${slide.icon}"></i></div>`}
         <span class="tutorial-art-label">${slide.label}</span>
         ${slide.visual === 'worlds' ? `
